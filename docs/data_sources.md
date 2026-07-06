@@ -1,0 +1,25 @@
+# Data Sources Audit
+
+## Phase 1 Decision
+
+The USA MVP will use a `state-year` panel as the primary dataset.
+
+- Primary geography: U.S. states + District of Columbia.
+- Target period: 2010-2024 if source coverage permits.
+- Master key: `state_fips + year`.
+- Master table: CDC/NCHS natality fertility rates.
+
+## Source Register
+
+| ID | Source | URL | Variables to Extract | Geography | Years | Access | Raw File | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| natality_cdc | CDC WONDER Natality 2007-2024 | https://wonder.cdc.gov/natality-current.html | births, birth_rate, fertility_rate | State, county | 2007-2024 | Public WONDER query/export | `data/raw/cdc_natality_state_year.csv` | Master target source. |
+| acs_profile | Census ACS 5-year Data Profile API | https://api.census.gov/data.html | median gross rent, median home value, tenure, age, income, education, household composition | State | 2010 onward depending table/API | Public API | `data/raw/acs_state_profile.csv` | Main housing and demographic source. |
+| bea_income | BEA Personal Income by State | https://www.bea.gov/data/income-saving/personal-income-by-state | personal income, per-capita personal income | State | Long annual series | Public API/download | `data/raw/bea_personal_income_state.csv` | Income controls. |
+| bls_laus | BLS Local Area Unemployment Statistics | https://www.bls.gov/lau/ | unemployment rate, labour force, employment | State | Long annual/monthly series | Public API/download | `data/raw/bls_laus_state.csv` | Labour controls. |
+
+## MVP Dataset Contract
+
+The first processed dataset should be `data/processed/us_state_year_panel.csv`.
+
+Expected required columns: `state_fips`, `state_name`, `year`, `fertility_rate`, `female_15_44`, `total_population`, `median_household_income`, `per_capita_personal_income`, `median_gross_rent`, `median_home_value`, `unemployment_rate`.

@@ -1,0 +1,5 @@
+source_id,raw_file,access,url,description
+natality_cdc,data/raw/cdc_natality_state_year.csv,manual_wonder,https://wonder.cdc.gov/natality-current.html,CDC WONDER natality counts/rates by state/year
+acs_profile,data/raw/acs_state_profile.csv,api,https://api.census.gov/data.html,ACS state profile housing income and demographic variables
+bea_income,data/raw/bea_personal_income_state.csv,api_download,https://www.bea.gov/data/income-saving/personal-income-by-state,BEA personal income by state
+bls_laus,data/raw/bls_laus_state.csv,api_download,https://www.bls.gov/lau/,BLS LAUS state unemployment data
