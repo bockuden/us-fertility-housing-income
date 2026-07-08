@@ -183,9 +183,12 @@ Completed how:
 - downloaded and annualized FHFA metro HPI into `data/raw/fhfa_hpi_metro.csv`
 - downloaded and reshaped HUD FMR metro-area rents into `data/raw/hud_fmr_metro.csv`
 - built a provisional county-to-CBSA fallback crosswalk from HUD FMR county mappings in `data/raw/census_cbsa_delineation_2023.csv`
+- downloaded and annualized BLS LAUS metro unemployment into `data/raw/bls_laus_metro.csv` after:
+  - adding `BLS_API_KEY` support from `.env`
+  - fixing the metro `series_id` format
+  - skipping non-numeric monthly placeholders such as `-`
 - documented the current blocked sources for this environment:
   - Census BPS direct files return `HTTP 403`
-  - BLS LAUS hit the unauthenticated daily threshold without a `BLS_API_KEY`
   - BLS QCEW is still deferred
 - added `src/v2_clean_data.py` with working cleaning contracts for:
   - `natality_county`
@@ -199,7 +202,7 @@ Completed how:
 Remaining for Phase C:
 
 - add cleaning contracts for the newly downloaded ACS, FHFA, and HUD raw files
-- decide whether LAUS should be retried with a `BLS_API_KEY` or temporarily excluded from the first merged V2 panel
+- add a cleaning contract for the newly downloaded LAUS metro raw file
 - decide whether Census BPS needs a browser/manual fallback or should stay explicitly blocked for the first V2 analytical slice
 - add cleaning contracts for ACS, FHFA, HUD FMR, BPS, LAUS, and QCEW
 - expand unit coverage across the full V2 source stack

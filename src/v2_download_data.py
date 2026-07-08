@@ -583,7 +583,7 @@ def fetch_bls_laus(source: V2Source, session: requests.Session, years: list[int]
         raise DownloadError("Could not derive metro state FIPS codes for BLS LAUS series IDs.")
 
     series_to_meta = {
-        f"LAUMT{row.state_fips}{row.cbsa_code}000000003": (row.cbsa_code, row.cbsa_title, row.state_fips)
+        f"LAUMT{row.state_fips}{row.cbsa_code}00000003": (row.cbsa_code, row.cbsa_title, row.state_fips)
         for row in cbsa.itertuples(index=False)
     }
     registration_key = os.getenv("BLS_API_KEY", "").strip()
@@ -619,6 +619,11 @@ def fetch_bls_laus(source: V2Source, session: requests.Session, years: list[int]
                 period = item.get("period", "")
                 if not re.fullmatch(r"M(0[1-9]|1[0-2])", period):
                     continue
+                value = item.get("value")
+                try:
+                    unemployment_rate = float(value)
+                except (TypeError, ValueError):
+                    continue
                 frames.append(
                     pd.DataFrame(
                         [
@@ -628,7 +633,7 @@ def fetch_bls_laus(source: V2Source, session: requests.Session, years: list[int]
                                 "state_fips": state_fips,
                                 "year": int(item["year"]),
                                 "month": int(period[1:]),
-                                "unemployment_rate": float(item["value"]),
+                                "unemployment_rate": unemployment_rate,
                             }
                         ]
                     )
