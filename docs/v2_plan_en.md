@@ -1,5 +1,22 @@
 # V2 Plan: County/Metro Upgrade Toward a Stronger Causal Story
 
+## Progress Tracking
+
+Current branch:
+
+- `v2-county-causal-upgrade`
+
+Current status summary:
+
+- Phase A: completed
+- Phase B: completed
+- Phase C: not started
+- Phase D: not started
+- Phase E: not started
+- Phase F: not started
+- Phase G: not started
+- Phase H: not started
+
 ## 1. Goal
 
 V2 should move the project beyond the current state-year MVP by building a more granular panel and a stronger econometric design.
@@ -95,6 +112,17 @@ Careful causal-oriented version:
 
 ## Phase A: Feasibility and Geography Selection
 
+Status:
+
+- completed
+
+Completed how:
+
+- reviewed official source pages for CDC WONDER, NCHS Vital Statistics Online, ACS 1-year, ACS 5-year, FHFA HPI, HUD FMR, Census BPS, BLS LAUS, and BLS QCEW
+- created a compact feasibility matrix in `docs/v2_feasibility_matrix.csv`
+- documented the full Phase A reasoning in `docs/v2_phase_a_feasibility.md`
+- made the first formal V2 geography choice: `metro-year`
+
 Tasks:
 
 1. Review public natality options for `metro` and `county`.
@@ -111,6 +139,19 @@ Success criterion:
 - one primary geography with acceptable coverage over at least 10+ years
 
 ## Phase B: V2 Raw Contract
+
+Status:
+
+- completed
+
+Completed how:
+
+- defined the canonical V2 analytical key as `cbsa_code + year`
+- fixed the frozen geography rule around the 2023 Census county-to-CBSA delineation vintage
+- specified the required V2 raw files in `docs/v2_raw_data_contract.md`
+- documented the acquisition plan and primary/fallback source rules in `docs/v2_data_acquisition.md`
+- added the machine-readable source manifest in `data/reference/v2_data_sources_manifest.csv`
+- clarified that county natality counts are an upstream layer and that the first merged analytical panel will be metro-year
 
 Tasks:
 
@@ -242,9 +283,11 @@ Great success:
 
 ## 9. Practical Starting Point
 
-The safest next step is:
+The original Phase A/B starting point has now been completed.
 
-1. build a feasibility table for `metro` vs `county`
-2. verify practical availability of `CDC/NCHS`, `FHFA`, `HUD FMR`, and `Census BPS`
-3. choose one geography
-4. then rewrite the raw contract for the V2 source stack
+The next operational step is:
+
+1. begin Phase C loaders for the frozen V2 source stack
+2. standardize the county-to-CBSA crosswalk layer
+3. implement county natality collection for metro aggregation
+4. implement metro ACS, FHFA, HUD FMR, BPS, and BLS ingestion paths

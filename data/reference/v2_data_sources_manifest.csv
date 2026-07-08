@@ -1,0 +1,10 @@
+source_id,raw_file,access,url,role,geography,priority,description
+natality_cdc_county,data/raw/cdc_natality_county_year.csv,manual_wonder,https://wonder.cdc.gov/natality-current.html,outcome,county_year_upstream,primary,CDC WONDER county-year natality counts to be aggregated into metro-year outcome values
+cbsa_delineation_2023,data/raw/census_cbsa_delineation_2023.csv,direct_download,https://www.census.gov/programs-surveys/metro-micro/about/delineation-files.html,geography_crosswalk,county_to_cbsa,primary,Frozen county-to-CBSA delineation file based on the 2023 metro delineation vintage
+acs_cbsa_1y,data/raw/acs_1y_cbsa_profile.csv,api,https://www.census.gov/data/developers/data-sets/acs-1year.html,income_demographics,metro_year,primary,ACS 1-year metropolitan profile data for annual income demographic and housing controls
+acs_cbsa_5y,data/raw/acs_5y_cbsa_profile.csv,api,https://www.census.gov/data/developers/data-sets/acs-5year.html,income_demographics,metro_year,fallback,ACS 5-year metropolitan profile data only for documented fallback coverage
+fhfa_hpi_metro,data/raw/fhfa_hpi_metro.csv,direct_download,https://www.fhfa.gov/data/hpi/datasets,housing_prices,metro_year,primary,FHFA metropolitan house price index series aggregated to annual metro-year values
+hud_fmr_metro,data/raw/hud_fmr_metro.csv,api_or_download,https://www.huduser.gov/portal/datasets/fmr.html,rents,metro_year,primary,HUD annual fair market rent data for metropolitan market areas with raw HUD area identifiers preserved
+census_bps_cbsa,data/raw/census_bps_cbsa.csv,direct_download,https://www.census.gov/construction/bps/index.html,housing_supply,metro_year,primary,Census Building Permits Survey annual CBSA residential permit counts
+bls_laus_metro,data/raw/bls_laus_metro.csv,api_download,https://www.bls.gov/lau/,unemployment,metro_year,primary,BLS LAUS metro employment and unemployment source for annual unemployment measures
+bls_qcew_metro,data/raw/bls_qcew_metro.csv,direct_download,https://www.bls.gov/cew/,employment_wages,metro_year,supplemental,BLS QCEW metro employment and wage source for annual labor-market supplement variables
