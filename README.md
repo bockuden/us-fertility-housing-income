@@ -149,4 +149,20 @@ If Census returns `Invalid Key`, request a fresh key and update `.env`.
 - `BEA` is downloaded automatically from `SAINC.zip` and filtered to per-capita personal income.
 - `BLS` is downloaded automatically from the public API; a `BLS_API_KEY` is optional and helps with rate limits.
 
+### V2 BPS Availability Note
+
+For the V2 metro-year extension, the project targets `Census Building Permits Survey (BPS)` data as a housing-supply proxy.
+
+Important:
+
+- official BPS raw files are not equally accessible from every country or network
+- in some locations, direct BPS downloads may be blocked or rejected even when the request is otherwise correct
+- this is especially relevant for older raw-file paths and some `www2.census.gov` endpoints
+
+If BPS access is blocked in your environment:
+
+- treat BPS as a temporarily deferred V2 source rather than as a setup mistake
+- continue the first V2 panel build with `ACS`, `FHFA`, `HUD FMR`, and `BLS LAUS`
+- document clearly that the housing-supply block is unavailable because of source accessibility, not because of a modeling choice
+
 Raw data files are ignored by git. The repository tracks source manifests, contracts, cleaning/merge/feature code, tests, and reports.
