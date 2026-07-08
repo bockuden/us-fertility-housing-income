@@ -1,0 +1,250 @@
+# V2 Plan: County/Metro Upgrade Toward a Stronger Causal Story
+
+## 1. Goal
+
+V2 should move the project beyond the current state-year MVP by building a more granular panel and a stronger econometric design.
+
+The target outcome for V2:
+
+- use a more detailed geography: `metro-year` or `county-year`
+- separate housing, income, and labor-market signals more cleanly
+- upgrade the project from a purely associational MVP toward a stronger panel-based identification strategy
+- keep the scope realistic for a public portfolio project built on public data
+
+## 2. Guiding Principle
+
+V2 should not try to become a full causal research paper in one jump.
+
+The practical objective is:
+
+- build a substantially better panel
+- introduce a more mature identification logic
+- make `two-way fixed effects` the default baseline
+- add an `event-study` layer if a credible housing or policy shock can be documented
+- treat `IV` as an optional stretch goal, not as the first required step
+
+## 3. Preferred Unit of Analysis
+
+### First choice
+
+`metro-year`
+
+Why:
+
+- better alignment between housing affordability and labor markets
+- less cross-county commuting noise
+- higher odds of consistent joins across HUD, FHFA, and BLS
+- easier to explain in the README and in interviews
+
+### Backup choice
+
+`county-year`
+
+Why:
+
+- potentially stronger and more detailed
+- but more likely to create geography joins, missingness, and maintenance complexity
+
+Working decision rule:
+
+1. Test `metro-year` feasibility first.
+2. Move to `county-year` only if the key public sources align well enough.
+
+## 4. Core Public Data Sources
+
+### Outcome
+
+- `CDC / NCHS birth files` or another more flexible public natality source than the current CDC WONDER table export
+
+Objective:
+
+- obtain births or fertility-related outcomes at a more detailed geography or with more flexible slicing
+- reduce dependence on manual WONDER exports
+
+### Housing
+
+- `FHFA House Price Index`
+- `HUD Fair Market Rents`
+- `Census Building Permits Survey`
+
+Objective:
+
+- separate price levels, rent pressure, and supply-side variation
+- avoid relying only on ACS median housing variables
+
+### Income and demographics
+
+- `ACS`
+- optionally `ACS PUMS` as a future extension
+
+### Labor market
+
+- `BLS` metro/county series, if coverage is stable enough
+
+## 5. V2 Research Question
+
+Stronger version of the question:
+
+> How are within-area changes in housing affordability associated with changes in fertility after accounting for geography fixed effects, year shocks, and labor/income controls?
+
+Careful causal-oriented version:
+
+> Do housing affordability shocks show a consistent negative association with fertility once persistent area differences and national year effects are absorbed?
+
+## 6. Execution Phases
+
+## Phase A: Feasibility and Geography Selection
+
+Tasks:
+
+1. Review public natality options for `metro` and `county`.
+2. Review which housing datasets align best by geography and year.
+3. Build a coverage matrix for:
+   - geography
+   - years
+   - join keys
+   - missingness
+4. Make the first formal choice: `metro-year` or `county-year`.
+
+Success criterion:
+
+- one primary geography with acceptable coverage over at least 10+ years
+
+## Phase B: V2 Raw Contract
+
+Tasks:
+
+1. Define the new raw files.
+2. Define the geographic crosswalk layer.
+3. Lock down identifiers:
+   - county FIPS
+   - CBSA codes
+4. Document units, vintages, and allowed years.
+
+Success criterion:
+
+- a new raw contract and manifest for the V2 source stack
+
+## Phase C: Ingestion and Cleaning
+
+Tasks:
+
+1. Implement loaders for the chosen sources.
+2. Implement cleaning rules per source.
+3. Cover loaders and cleaners with unit tests.
+4. Write interim tables.
+
+Success criterion:
+
+- all V2 sources can be reproducibly collected and cleaned
+
+## Phase D: Merge and Panel Build
+
+Tasks:
+
+1. Build the merged panel table.
+2. Validate duplicates, missingness, and geography mismatches.
+3. Produce coverage diagnostics.
+4. Prepare the main analytical slice.
+
+Success criterion:
+
+- one stable merged panel ready for modeling
+
+## Phase E: Feature Engineering
+
+Tasks:
+
+1. Add housing change features:
+   - year-over-year growth
+   - affordability change
+   - permits per capita
+2. Add lags.
+3. Build control blocks for:
+   - income
+   - unemployment
+   - demographics
+4. Apply transforms where useful:
+   - winsorization
+   - log transforms
+
+Success criterion:
+
+- a modeling-ready V2 feature table
+
+## Phase F: Baseline Econometric Layer
+
+Tasks:
+
+1. Fit pooled OLS as a weak baseline.
+2. Fit `two-way fixed effects`:
+   - geography fixed effects
+   - year fixed effects
+3. Add clustered standard errors.
+4. Check robustness with and without lagged outcomes.
+
+Success criterion:
+
+- a default specification that is clearly stronger than the V1 MVP
+
+## Phase G: Event Study or Shock Layer
+
+Tasks:
+
+1. Identify a realistic housing-related shock:
+   - zoning or rent policy
+   - permits or supply shock
+   - sharp affordability jump
+2. Test whether treatment and control logic is feasible.
+3. If feasible, implement an event-study design.
+
+Success criterion:
+
+- either a working event-study design
+- or a documented decision to stay with the fixed-effects panel design only
+
+## Phase H: Interpretation and Reporting
+
+Tasks:
+
+1. Compare the V1 and V2 narratives.
+2. Show what the finer geography adds.
+3. Show what the fixed-effects design adds.
+4. Update the README and portfolio framing.
+
+Success criterion:
+
+- V2 reads as a genuine methodological upgrade rather than just another round of scripts
+
+## 7. What Counts as Success
+
+Minimum success:
+
+- a new metro/county panel is built
+- `two-way fixed effects` are estimated
+- the interpretation is stronger and cleaner than the state-year MVP
+
+Good success:
+
+- housing affordability pressure shows a stable negative association with fertility in FE specifications
+- robustness checks are clean and interpretable
+
+Great success:
+
+- a credible public-shock event study is successfully implemented
+
+## 8. What Not to Do First
+
+- do not jump straight into a complex IV design
+- do not add too many new sources at once
+- do not build a dashboard before the panel and econometric core is stable
+- do not move to individual microdata unless the metro-level design clearly fails the portfolio goal
+
+## 9. Practical Starting Point
+
+The safest next step is:
+
+1. build a feasibility table for `metro` vs `county`
+2. verify practical availability of `CDC/NCHS`, `FHFA`, `HUD FMR`, and `Census BPS`
+3. choose one geography
+4. then rewrite the raw contract for the V2 source stack
