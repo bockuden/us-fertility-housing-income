@@ -1,0 +1,13 @@
+model,feature,importance_mean,importance_std
+lasso_cv,fertility_rate_lag1,6.690358622041905,0.36529960738203526
+lasso_cv,home_value_to_income_ratio,0.022861478200417205,0.007667318122048549
+lasso_cv,median_household_income,0.0013945357535787117,0.0015103641993716905
+lasso_cv,female_15_44_share,2.3246856066041487e-05,6.300184896633258e-05
+lasso_cv,housing_pressure_index,0.0,0.0
+lasso_cv,median_gross_rent,0.0,0.0
+lasso_cv,median_home_value,0.0,0.0
+lasso_cv,per_capita_personal_income,0.0,0.0
+lasso_cv,rent_to_income_ratio,0.0,0.0
+lasso_cv,state_fips,0.0,0.0
+lasso_cv,unemployment_rate,-0.001501482950723423,0.00801123022302576
+lasso_cv,year,-0.005602543630675614,0.0026785022324135274

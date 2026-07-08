@@ -28,7 +28,7 @@ SOURCE_CONTRACTS: dict[str, SourceContract] = {
 }
 
 COLUMN_ALIASES = {"state": "state_name", "state_code": "state_fips", "fips": "state_fips", "time": "year", "time_period": "year", "births": "birth_count"}
-NUMERIC_COLUMNS = {"year", "fertility_rate", "birth_count", "birth_rate", "median_household_income", "median_gross_rent", "median_home_value", "total_population", "female_15_44", "per_capita_personal_income", "unemployment_rate"}
+NUMERIC_COLUMNS = {"year", "fertility_rate", "birth_count", "birth_rate", "median_household_income", "median_gross_rent", "median_home_value", "total_population", "female_15_44", "female_population", "per_capita_personal_income", "unemployment_rate"}
 
 
 def normalize_column_name(name: str) -> str:
@@ -42,6 +42,19 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
 
 def normalize_text(value: object) -> str:
     return re.sub(r"\s+", " ", str(value).strip().lower())
+
+
+def drop_non_data_rows(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+    if "year" in out.columns:
+        year_like = parse_numeric(out["year"])
+        out = out.loc[year_like.notna()].copy()
+    state_candidates = pd.Series(False, index=out.index)
+    if "state_name" in out.columns:
+        state_candidates = state_candidates | out["state_name"].fillna("").astype(str).str.strip().ne("")
+    if "state_fips" in out.columns:
+        state_candidates = state_candidates | out["state_fips"].fillna("").astype(str).str.strip().ne("")
+    return out.loc[state_candidates].copy()
 
 
 def load_state_mapping(path: Path) -> pd.DataFrame:
@@ -86,7 +99,7 @@ def apply_state_mapping(df: pd.DataFrame, mapping: pd.DataFrame) -> pd.DataFrame
 
 def parse_numeric(series: pd.Series) -> pd.Series:
     cleaned = series.astype(str).str.strip().str.replace(",", "", regex=False).str.replace("%", "", regex=False)
-    cleaned = cleaned.mask(cleaned.str.lower().isin({"", "nan", "na", "none", "null", ":"}))
+    cleaned = cleaned.mask(cleaned.str.lower().isin({"", "nan", "na", "none", "null", ":", "not available"}))
     return pd.to_numeric(cleaned, errors="coerce")
 
 
@@ -131,6 +144,7 @@ def clean_source(source: str, raw_dir: Path, interim_dir: Path, mapping_path: Pa
         raise FileNotFoundError(f"Raw input file not found for {source}: {input_path}")
     df = pd.read_csv(input_path, dtype=str)
     df = normalize_columns(df)
+    df = drop_non_data_rows(df)
     validate_required_columns(df, contract, source, allow_mappable_state=True)
     df = apply_state_mapping(df, load_state_mapping(mapping_path))
     df = coerce_types(df)

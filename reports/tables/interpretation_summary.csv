@@ -1,0 +1,2 @@
+best_permutation_feature,best_with_housing_model,best_with_housing_rmse,best_no_housing_model,best_no_housing_rmse,housing_rmse_gain
+fertility_rate_lag1,lasso_cv,1.0913326212439152,ridge_cv,1.039367926108167,-0.051964695135748196

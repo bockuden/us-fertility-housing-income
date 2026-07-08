@@ -26,6 +26,18 @@ reports/tables/*
 !models/.gitkeep
 !reports/figures/.gitkeep
 !reports/tables/.gitkeep
+!reports/figures/fertility_trends.png
+!reports/figures/housing_affordability_trends.png
+!reports/figures/correlation_heatmap.png
+!reports/tables/coverage_summary.csv
+!reports/tables/missingness_summary.csv
+!reports/tables/state_outliers.csv
+!reports/tables/model_metrics.csv
+!reports/tables/train_split_summary.csv
+!reports/tables/permutation_importance.csv
+!reports/tables/housing_ablation_metrics.csv
+!reports/tables/income_housing_coefficient_shift.csv
+!reports/tables/interpretation_summary.csv
 
 # Local working notes
 docs/mvp_plan_ru.md

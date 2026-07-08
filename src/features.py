@@ -7,6 +7,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 KEY_COLUMNS = ["state_fips", "year"]
 TARGET = "fertility_rate"
 LAG_COLUMNS = ("fertility_rate", "median_household_income", "per_capita_personal_income", "median_gross_rent", "median_home_value", "unemployment_rate", "rent_to_income_ratio", "home_value_to_income_ratio")
+CORE_MODEL_COLUMNS = ("fertility_rate", "median_household_income", "median_gross_rent", "median_home_value", "per_capita_personal_income", "unemployment_rate")
 
 def validate_panel(df: pd.DataFrame) -> None:
     missing = [c for c in (*KEY_COLUMNS, TARGET) if c not in df.columns]
@@ -42,6 +43,7 @@ def build_features(input_path: Path, output_path: Path, feature_catalog_path: Pa
         df[f"{column}_ma3"] = grouped[column].transform(lambda s: s.shift(1).rolling(3, min_periods=1).mean())
     if {"rent_to_income_ratio", "home_value_to_income_ratio"}.issubset(df.columns):
         df["housing_pressure_index"] = df[["rent_to_income_ratio", "home_value_to_income_ratio"]].mean(axis=1)
+    df["model_ready_core"] = df.loc[:, [column for column in CORE_MODEL_COLUMNS if column in df.columns]].notna().all(axis=1)
     validate_panel(df)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     feature_catalog_path.parent.mkdir(parents=True, exist_ok=True)
@@ -53,7 +55,7 @@ def build_features(input_path: Path, output_path: Path, feature_catalog_path: Pa
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=PROJECT_ROOT / "data" / "processed" / "us_state_year_panel.csv")
-    parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "data" / "processed" / "us_state_year_panel.csv")
+    parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "data" / "processed" / "us_state_year_features.csv")
     parser.add_argument("--feature-catalog", type=Path, default=PROJECT_ROOT / "reports" / "tables" / "feature_catalog.csv")
     return parser.parse_args()
 

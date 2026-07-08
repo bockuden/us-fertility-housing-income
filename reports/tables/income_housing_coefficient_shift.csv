@@ -1,0 +1,7 @@
+scenario,model,median_household_income_coef,per_capita_personal_income_coef,rent_to_income_ratio_coef,home_value_to_income_ratio_coef,housing_pressure_index_coef
+no_housing,lasso_cv,-0.08151576512936662,0.0,,,
+with_housing,lasso_cv,-0.016816164156539287,0.0,-0.0,-0.12150959558891028,-0.0
+no_housing,linear_regression,-2.5377941923665364,1.4682217252920022,,,
+with_housing,linear_regression,4.881006034098813,1.4747128339473308,6.035536571118403,-0.9639847634134238,-0.8359673258543656
+no_housing,ridge_cv,-2.4072533623615775,1.4868411712127738,,,
+with_housing,ridge_cv,3.493087210697742,1.5143425536158226,4.8616129945071584,-0.5949192045750853,-0.4938388474120371

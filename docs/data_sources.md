@@ -13,10 +13,10 @@ The USA MVP will use a `state-year` panel as the primary dataset.
 
 | ID | Source | URL | Variables to Extract | Geography | Years | Access | Raw File | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| natality_cdc | CDC WONDER Natality 2007-2024 | https://wonder.cdc.gov/natality-current.html | births, birth_rate, fertility_rate | State, county | 2007-2024 | Public WONDER query/export | `data/raw/cdc_natality_state_year.csv` | Master target source. |
-| acs_profile | Census ACS 5-year Data Profile API | https://api.census.gov/data.html | median gross rent, median home value, tenure, age, income, education, household composition | State | 2010 onward depending table/API | Public API | `data/raw/acs_state_profile.csv` | Main housing and demographic source. |
-| bea_income | BEA Personal Income by State | https://www.bea.gov/data/income-saving/personal-income-by-state | personal income, per-capita personal income | State | Long annual series | Public API/download | `data/raw/bea_personal_income_state.csv` | Income controls. |
-| bls_laus | BLS Local Area Unemployment Statistics | https://www.bls.gov/lau/ | unemployment rate, labour force, employment | State | Long annual/monthly series | Public API/download | `data/raw/bls_laus_state.csv` | Labour controls. |
+| natality_cdc | CDC WONDER Natality 2007-2024 | https://wonder.cdc.gov/natality-current.html | births, birth_rate, fertility_rate | State, county | 2007-2024 | Public WONDER query/export | `data/raw/cdc_natality_state_year.csv` | Master target source; current MVP keeps this as manual browser export. |
+| acs_profile | Census ACS 5-year API | https://api.census.gov/data.html | median gross rent, median home value, household income, total population, women 15-44 | State | 2010 onward | API key | `data/raw/acs_state_profile.csv` | Main housing and demographic source; loader expects `CENSUS_API_KEY`. |
+| bea_income | BEA SAINC annual state income table | https://apps.bea.gov/regional/zip/SAINC.zip | per-capita personal income | State | Long annual series | Public zip download | `data/raw/bea_personal_income_state.csv` | Filter LineCode 30 for per-capita personal income. |
+| bls_laus | BLS Local Area Unemployment Statistics API | https://api.bls.gov/publicAPI/v2/timeseries/data/ | unemployment rate | State | Long annual/monthly series | Public API | `data/raw/bls_laus_state.csv` | Loader uses series pattern `LAUST{state_fips}0000000000003` and aggregates annual averages from monthly values. |
 
 ## MVP Dataset Contract
 
