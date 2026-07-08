@@ -1,4 +1,6 @@
-from src.v2_download_data import load_manifest, run_download
+import pandas as pd
+
+from src.v2_download_data import build_hud_crosswalk_frame, extract_state_abbreviation, load_manifest, run_download
 
 
 def test_v2_load_manifest_reads_extended_columns(tmp_path, monkeypatch):
@@ -35,3 +37,24 @@ def test_v2_run_download_writes_status_doc(tmp_path, monkeypatch):
     assert results[0].status == "present_local"
     assert "acs" in docs.read_text(encoding="utf-8")
 
+
+def test_extract_state_abbreviation_uses_first_state_in_multi_state_cbsa():
+    assert extract_state_abbreviation("Chicago-Naperville-Elgin, IL-IN-WI Metro Area") == "IL"
+
+
+def test_build_hud_crosswalk_frame_derives_county_to_cbsa_mapping():
+    raw = pd.DataFrame(
+        [
+            {
+                "fips2024": "01001",
+                "state": "Alabama",
+                "name": "Autauga County",
+                "areaname26": "Montgomery, AL HUD Metro FMR Area",
+                "msa26": "METRO33860M33860",
+            }
+        ]
+    )
+    out = build_hud_crosswalk_frame(raw)
+    assert out.loc[0, "county_fips"] == "01001"
+    assert out.loc[0, "cbsa_code"] == "33860"
+    assert out.loc[0, "state_fips"] == "01"

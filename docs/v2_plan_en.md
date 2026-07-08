@@ -174,8 +174,19 @@ Status:
 
 Completed how:
 
-- added `src/v2_download_data.py` as a manifest-driven V2 raw input validator
-- generated the first acquisition status report in `docs/v2_data_acquisition_status.md`
+- upgraded `src/v2_download_data.py` from a manifest validator into a real Phase C acquisition script
+- generated and refreshed the acquisition status report in `docs/v2_data_acquisition_status.md`
+- downloaded metro-year ACS raw files with the Census API key from `.env`:
+  - `data/raw/acs_1y_cbsa_profile.csv`
+  - `data/raw/acs_5y_cbsa_profile.csv`
+- documented the standard ACS 1-year gap for `2020` instead of treating it as a key failure
+- downloaded and annualized FHFA metro HPI into `data/raw/fhfa_hpi_metro.csv`
+- downloaded and reshaped HUD FMR metro-area rents into `data/raw/hud_fmr_metro.csv`
+- built a provisional county-to-CBSA fallback crosswalk from HUD FMR county mappings in `data/raw/census_cbsa_delineation_2023.csv`
+- documented the current blocked sources for this environment:
+  - Census BPS direct files return `HTTP 403`
+  - BLS LAUS hit the unauthenticated daily threshold without a `BLS_API_KEY`
+  - BLS QCEW is still deferred
 - added `src/v2_clean_data.py` with working cleaning contracts for:
   - `natality_county`
   - `cbsa_crosswalk`
@@ -183,10 +194,13 @@ Completed how:
   - `tests/test_v2_download_data.py`
   - `tests/test_v2_clean_data.py`
 - verified the new V2 tests pass locally with a controlled pytest temp directory
+- smoke-checked the new download helpers with direct Python assertions after hitting Windows temp-dir cleanup issues in pytest
 
 Remaining for Phase C:
 
-- implement loaders or acquisition paths for the remaining metro-year sources
+- add cleaning contracts for the newly downloaded ACS, FHFA, and HUD raw files
+- decide whether LAUS should be retried with a `BLS_API_KEY` or temporarily excluded from the first merged V2 panel
+- decide whether Census BPS needs a browser/manual fallback or should stay explicitly blocked for the first V2 analytical slice
 - add cleaning contracts for ACS, FHFA, HUD FMR, BPS, LAUS, and QCEW
 - expand unit coverage across the full V2 source stack
 
