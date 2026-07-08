@@ -41,6 +41,7 @@ reports/tables/*
 
 # Local working notes
 docs/mvp_plan_ru.md
+docs/v2_plan_ru.md
 
 # Local files
 .env
