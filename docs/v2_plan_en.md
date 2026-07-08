@@ -10,7 +10,7 @@ Current status summary:
 
 - Phase A: completed
 - Phase B: completed
-- Phase C: not started
+- Phase C: in progress
 - Phase D: not started
 - Phase E: not started
 - Phase F: not started
@@ -167,6 +167,28 @@ Success criterion:
 - a new raw contract and manifest for the V2 source stack
 
 ## Phase C: Ingestion and Cleaning
+
+Status:
+
+- in progress
+
+Completed how:
+
+- added `src/v2_download_data.py` as a manifest-driven V2 raw input validator
+- generated the first acquisition status report in `docs/v2_data_acquisition_status.md`
+- added `src/v2_clean_data.py` with working cleaning contracts for:
+  - `natality_county`
+  - `cbsa_crosswalk`
+- added V2 unit tests in:
+  - `tests/test_v2_download_data.py`
+  - `tests/test_v2_clean_data.py`
+- verified the new V2 tests pass locally with a controlled pytest temp directory
+
+Remaining for Phase C:
+
+- implement loaders or acquisition paths for the remaining metro-year sources
+- add cleaning contracts for ACS, FHFA, HUD FMR, BPS, LAUS, and QCEW
+- expand unit coverage across the full V2 source stack
 
 Tasks:
 
