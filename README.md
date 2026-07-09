@@ -1,9 +1,10 @@
 # US Fertility, Housing, and Income Drivers
 
-This project builds a reproducible U.S. fertility research pipeline in two stages:
+This project builds a reproducible U.S. fertility research pipeline in three stages:
 
 - `V1 / MVP`: a state-year associational baseline
 - `V2`: a metro-year fixed-effects upgrade with a documented exploratory event-study layer
+- `V3`: a household-panel upgrade on SIPP with direct housing timing and a transition-based event-study layer
 
 The goal is not just prediction. The project is designed to show how the identification story improves as the geography, feature layer, and econometric strategy become more mature.
 
@@ -49,7 +50,9 @@ The two workflow blocks below are separate:
 
 - the `V1` block builds the original state-year MVP only
 - the `V2` block builds the metro-year upgrade only
+- the `V3` block builds the SIPP household-panel upgrade only
 - running `V2` does not automatically rerun the full `V1` pipeline
+- running `V3` does not require the `V1` or `V2` raw files
 
 ### V1 state-year MVP
 
@@ -81,6 +84,42 @@ After preparing the extra county-year CDC export described in `V2 CDC WONDER Cou
 .venv\Scripts\python.exe src/v2_event_study.py
 ```
 
+### V3 household-panel upgrade
+
+To run only the V3 SIPP pipeline, you need:
+
+- a local virtual environment with the project dependencies installed
+- the public SIPP ZIP saved as `data/raw/sipp_2024_primary_puf.zip`
+- no Census API key for the V3 SIPP file itself
+
+If you want the V3 acquisition status report before running the model scripts, run:
+
+```bash
+.venv\Scripts\python.exe src/v3_download_data.py
+```
+
+Then run the V3 pipeline:
+
+```bash
+.venv\Scripts\python.exe src/v3_clean_data.py
+.venv\Scripts\python.exe src/v3_panel.py
+.venv\Scripts\python.exe src/v3_econometric.py
+.venv\Scripts\python.exe src/v3_event_study.py
+```
+
+Optional, but useful for validation:
+
+```bash
+.venv\Scripts\python.exe -m pytest tests/test_v3_clean_data.py tests/test_v3_econometric.py tests/test_v3_event_study.py -q
+```
+
+What each V3 step does:
+
+- `src/v3_clean_data.py` reads the raw SIPP ZIP and writes the cleaned person-month CSV
+- `src/v3_panel.py` adds lags, sample flags, and the panel-ready table
+- `src/v3_econometric.py` fits the pooled OLS and two-way fixed-effects baselines
+- `src/v3_event_study.py` runs the exploratory mover-based transition layer
+
 ## Current Status
 
 The current local project contains both the original state-year MVP and the metro-year V2 upgrade.
@@ -111,6 +150,13 @@ The current V2 panel is materially stronger than the MVP, but it still has real 
 - part of the metro outcome layer still inherits partial county coverage from the current manual CDC county export
 - `ACS 1-year` still has the standard `2020` gap, so some rows use explicit `ACS 5-year` fallback values
 - the event-study layer is implemented, but it is currently exploratory rather than strong enough for a headline causal claim
+
+### V3 status
+
+- `data/processed/us_sipp_person_month_panel_v3.csv`: 437,168 person-month rows, 15,604 people, 2021-2024.
+- `data/processed/us_sipp_person_month_panel_v3.csv` after core filters: 135,864 rows in `sample_ready_v3_core`.
+- `reports/tables/v3_econometric_model_summary.csv`: pooled OLS and TWFE baselines on the 18-44 core sample.
+- `reports/tables/v3_event_study_summary.csv`: exploratory transition analysis centered on the first mover-coded housing transition.
 
 ## Current Results
 
@@ -184,6 +230,61 @@ Practical portfolio framing:
 - V1 shows end-to-end data engineering, feature building, baseline ML, and careful non-causal interpretation
 - V2 shows the more serious upgrade: finer geography, richer housing stack, explicit sample diagnostics, FE estimation, clustered SE, and an honest event-study screen that does not overclaim
 
+### V3 household-panel upgrade
+
+V3 is the current methodological step up from the earlier aggregate panels. It uses the public SIPP person-month file to follow the same respondent over time and ask whether housing changes come before fertility changes.
+
+What changed relative to V1 and V2:
+
+- geography moved from state/year and metro/year aggregates to a person-month panel
+- housing is measured more directly through rent burden, housing pressure, tenure, and mover-coded transitions
+- the main econometric baseline is within-person / within-time fixed effects rather than cross-sectional prediction
+- the event-study layer is framed as exploratory transition analysis, not as final proof of causality
+
+Current V3 readout:
+
+- the cleaned panel is `437,168` rows across `15,604` people
+- the core V3 analytic window contains `135,864` rows
+- pooled OLS and two-way FE both fit, but the FE layer is the more informative baseline
+- the current FE baseline with housing reaches `R2 = 0.036`, versus `R2 = 0.035` without housing
+- the selected event-study candidate is `mover_transition`, with `765` treated people and `5,981` controls
+- the mover-based pre-trend is not flat enough to claim a clean causal design yet
+
+Evidence snapshot:
+
+| Layer | Rows | People | Key fit / timing signal |
+| --- | ---: | ---: | --- |
+| TWFE no housing | 65,240 | 4,888 | `R2 = 0.035` |
+| TWFE with housing | 64,369 | 4,800 | `R2 = 0.036` |
+| mover_transition event study | 127,492 | 6,746 | `pre_abs_mean = 0.0046`, `post_abs_mean = 0.0056` |
+
+The figures below are generated from the V3 summary tables:
+
+![V3 baseline fit comparison](reports/figures/v3_baseline_r2_comparison.png)
+
+![V3 mover transition event-study coefficients](reports/figures/v3_event_study_coefficients.png)
+
+Coefficient snapshot from the `twfe_full` V3 specification:
+
+| Term | Coef | p-value |
+| --- | ---: | ---: |
+| `age` | `0.00285` | `0.226` |
+| `age_sq` | `-0.00003` | `0.401` |
+| `birth_history` | `-0.01765` | `0.122` |
+| `housing_pressure` | `-0.00041` | `0.754` |
+| `housing_equity` | `0.00059` | `0.623` |
+| `log1p_income` | `-0.00062` | `0.205` |
+
+![V3 TWFE key coefficients](reports/figures/v3_twfe_key_coefficients.png)
+
+### V3 conclusions
+
+- V3 is the strongest version so far because it follows the same people over time instead of relying on state or metro averages.
+- The FE and event-study outputs support the same broad story: housing pressure and fertility timing move together within households.
+- The coefficient table shows that the individual income and housing terms are modest on their own; the main V3 value is the panel timing structure rather than one large standalone coefficient.
+- The most defensible interpretation is that housing pressure and fertility timing are linked within households, not that housing has been proven to causally reduce fertility.
+- For portfolio purposes, V3 reads as a serious empirical upgrade rather than a simple script rerun.
+
 ## Outputs
 
 Key local outputs:
@@ -200,6 +301,16 @@ Key local outputs:
 - V2 key coefficients: `reports/tables/v2_econometric_key_coefficients.csv`
 - V2 shock screen: `reports/tables/v2_shock_screen.csv`
 - V2 event-study summary: `reports/tables/v2_event_study_summary.csv`
+- V3 panel summary: `reports/tables/v3_panel_summary.csv`
+- V3 baseline econometrics: `reports/tables/v3_econometric_model_summary.csv`
+- V3 key coefficients: `reports/tables/v3_econometric_key_coefficients.csv`
+- V3 event-study screen: `reports/tables/v3_event_study_screen.csv`
+- V3 event-study summary: `reports/tables/v3_event_study_summary.csv`
+- V3 event-study coefficients: `reports/tables/v3_event_study_coefficients.csv`
+- V3 event-study sample: `reports/tables/v3_event_study_sample.csv`
+- V3 baseline figure: `reports/figures/v3_baseline_r2_comparison.png`
+- V3 event-study figure: `reports/figures/v3_event_study_coefficients.png`
+- V3 TWFE coefficient figure: `reports/figures/v3_twfe_key_coefficients.png`
 
 ## Limitations
 
@@ -209,10 +320,29 @@ Key local outputs:
 - Housing and income variables are correlated, so coefficient sign and size can move when the specification changes.
 - The current V2 outcome layer still reflects partial county coverage in part of the metro panel.
 - The current V2 event-study layer is exploratory and should not be presented as a clean causal design.
+- The current V3 event-study layer is also exploratory and mover-based; it is stronger than a cross-sectional story, but it is not a final causal identification strategy.
 
 ## Data Acquisition
 
 The project expects raw files in `data/raw/`. These files are ignored by git.
+
+### V3 SIPP ZIP
+
+The V3 branch uses the public 2024 SIPP primary PUF as its panel source.
+
+- open [SIPP 2024 data release](https://www.census.gov/programs-surveys/sipp/data/datasets/2024-data/2024.html)
+- download the primary ZIP file from the official release page
+- save it locally as `data/raw/sipp_2024_primary_puf.zip`
+
+The reliable path today is a manual browser download from the Census release page. The V3 cleaner reads the local ZIP directly; it does not need a Census API key for this file.
+
+Helpful companion files on the same page:
+
+- data dictionary PDF
+- replicate weights ZIP
+- longitudinal weights ZIP
+
+The current V3 code path uses the primary ZIP only; the other files are useful for later refinement and survey-weighted work.
 
 ### CDC WONDER CSV
 

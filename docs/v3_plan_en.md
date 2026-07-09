@@ -10,10 +10,10 @@ Current status summary:
 
 - Phase A: completed
 - Phase B: completed
-- Phase C: in progress
-- Phase D: pending
-- Phase E: pending
-- Phase F: pending
+- Phase C: completed
+- Phase D: completed
+- Phase E: completed
+- Phase F: completed
 
 ## 1. Goal
 
@@ -183,7 +183,7 @@ Success criterion:
 
 Status:
 
-- in progress
+- completed
 
 Working notes:
 
@@ -192,7 +192,8 @@ Working notes:
 - added the first V3 panel builder in `src/v3_panel.py`
 - added a SIPP column-map template in `docs/v3_sipp_column_map_template.csv`
 - smoke-tested the pipeline on a synthetic zipped SIPP-like file
-- the remaining work is to connect the scripts to the real public SIPP raw file and confirm the exact column map
+- connected the scripts to the real public SIPP raw file and confirmed a workable column map
+- switched the SIPP cleaner to selective ZIP column loading so the real file fits in memory on Windows
 
 Completed how:
 
@@ -200,6 +201,7 @@ Completed how:
 - built a flexible alias-based cleaner that can survive raw column-name drift
 - built a panel constructor that adds lagged variables and a first-pass `birth_next_period` label
 - verified the new pipeline end-to-end on synthetic SIPP-style input
+- verified the new pipeline on the real 2024 SIPP ZIP and produced the local cleaned and processed panel files
 
 Tasks:
 
@@ -217,7 +219,15 @@ Success criterion:
 
 Status:
 
-- pending
+- completed
+
+Completed how:
+
+- fit pooled OLS baselines with time fixed effects
+- fit two-way fixed-effects models via within transformation over person and month-year
+- clustered standard errors by person
+- wrote model summaries, coefficient tables, and a baseline note in `docs/v3_phase_d_baseline.md`
+- ran the model on the current cleaned SIPP panel with the female 18-44 core sample when available
 
 Tasks:
 
@@ -235,7 +245,16 @@ Success criterion:
 
 Status:
 
-- pending
+- completed
+
+Completed how:
+
+- identified the first mover-coded housing transition as the primary event-study candidate
+- kept a housing-pressure jump candidate as a sanity-check comparison, but it was too sparse to headline
+- estimated a two-way fixed-effects transition layer with person and month-year demeaning
+- clustered standard errors by person
+- wrote the selected note in `docs/v3_phase_e_event_study.md`
+- wrote candidate screen, coefficient, and sample tables under `reports/tables/`
 
 Tasks:
 
@@ -252,7 +271,7 @@ Success criterion:
 
 Status:
 
-- pending
+- completed
 
 Tasks:
 

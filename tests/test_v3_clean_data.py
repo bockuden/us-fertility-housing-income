@@ -17,12 +17,13 @@ def test_read_tabular_file_reads_zipped_pipe_delimited(tmp_path):
 
 
 def test_infer_column_map_matches_aliases():
-    frame = pd.DataFrame(columns=["ssuid", "year", "month", "fertility", "housing_burden"])
+    frame = pd.DataFrame(columns=["ssuid", "spanel", "monthcode", "tyear_fb", "tceb"])
     mapping = infer_column_map(frame)
     assert mapping["person_id"] == "ssuid"
-    assert mapping["year"] == "year"
-    assert mapping["month"] == "month"
-    assert mapping["birth_event"] == "fertility"
+    assert mapping["panel_year"] == "spanel"
+    assert mapping["month"] == "monthcode"
+    assert mapping["first_birth_year"] == "tyear_fb"
+    assert mapping["children_ever_born"] == "tceb"
 
 
 def test_clean_sipp_source_builds_canonical_table(tmp_path):
@@ -30,9 +31,9 @@ def test_clean_sipp_source_builds_canonical_table(tmp_path):
     with ZipFile(raw_path, "w") as archive:
         archive.writestr(
             "sipp_2024_primary_puf.txt",
-            "SSUID|YEAR|MONTH|FERTILITY|HOUSING_BURDEN|INCOME|AGE\n"
-            "p1|2024|1|0|0.25|5000|30\n"
-            "p1|2024|2|1|0.30|5100|30\n",
+            "SSUID|PNUM|ERESIDENCEID|SPANEL|SWAVE|MONTHCODE|TCEB|TYEAR_FB|HOUSING_BURDEN|TPTOTINC|TAGE\n"
+            "0001|101|A1|2024|1|1|0||0.25|5000|30\n"
+            "0001|101|A1|2024|1|2|1|2024|0.30|5100|30\n",
         )
 
     output_path = tmp_path / "interim" / "sipp_2024_person_month_clean.csv"
@@ -41,8 +42,10 @@ def test_clean_sipp_source_builds_canonical_table(tmp_path):
     assert diagnostics["row_count"] == 2
 
     frame = pd.read_csv(cleaned_path)
-    assert list(frame["person_id"]) == ["p1", "p1"]
+    assert list(frame["person_id"]) == ["0001-101", "0001-101"]
+    assert list(frame["household_id"]) == ["0001-A1", "0001-A1"]
+    assert list(frame["panel_year"]) == [2024, 2024]
+    assert list(frame["birth_history"]) == [0, 1]
     assert list(frame["birth_event"]) == [0, 1]
     assert list(frame["time_key"]) == ["2024-01", "2024-02"]
-    assert list(frame["household_id"]) == ["p1", "p1"]
-
+    assert list(frame["month"]) == [1, 2]

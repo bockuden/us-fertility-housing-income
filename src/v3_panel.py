@@ -74,6 +74,9 @@ def build_model_ready_panel(df: pd.DataFrame) -> pd.DataFrame:
         out["sample_housing_observed"] = out["housing_burden"].notna().astype(int)
     elif "housing_cost" in out.columns:
         out["sample_housing_observed"] = out["housing_cost"].notna().astype(int)
+    elif any(column in out.columns for column in ("tdebt_rent", "thinc_rent", "thval_rent", "teq_rent")):
+        housing_flags = [out[column].notna() for column in ("tdebt_rent", "thinc_rent", "thval_rent", "teq_rent") if column in out.columns]
+        out["sample_housing_observed"] = pd.concat(housing_flags, axis=1).any(axis=1).astype(int) if housing_flags else 0
     else:
         out["sample_housing_observed"] = 0
     out["sample_ready_v3_core"] = (
