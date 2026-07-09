@@ -8,7 +8,7 @@ Current branch:
 
 Current status summary:
 
-- Phase A: in progress
+- Phase A: completed
 - Phase B: pending
 - Phase C: pending
 - Phase D: pending
@@ -117,7 +117,7 @@ Operational version:
 
 Status:
 
-- in progress
+- completed
 
 Working notes:
 
@@ -125,6 +125,14 @@ Working notes:
 - ACS PUMS is confirmed as the main public robustness source
 - AHS remains optional as a later housing-depth extension
 - the provisional first panel unit is `person-month`
+
+Completed how:
+
+- audited the official SIPP 2024 release page and content page
+- confirmed the ACS PUMS 1-year and 5-year microdata pages
+- confirmed the AHS 2023 National and Metropolitan PUF availability as an optional housing extension
+- created the V3 data map in `docs/v3_data_map.md`
+- created the V3 source manifest in `data/reference/v3_data_sources_manifest.csv`
 
 Tasks:
 
