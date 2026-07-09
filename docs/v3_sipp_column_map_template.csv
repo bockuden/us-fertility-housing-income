@@ -1,0 +1,26 @@
+canonical_name,source_column,notes
+person_id,,Unique person identifier in the public SIPP file.
+household_id,,Household or family identifier; can fall back to person_id if needed.
+year,,Survey or reference year.
+month,,Survey or reference month.
+age,,Age in months or years, converted to numeric.
+sex,,Binary or categorical sex field.
+marital_status,,Marital status or relationship status field.
+partner_presence,,Optional partner/cohabitation indicator.
+race,,Race field.
+ethnicity,,Hispanic origin or ethnicity field.
+income,,Income or household income field.
+employment_status,,Employment or labor force status field.
+education,,Highest education field.
+num_children,,Number of own children in the household/family.
+household_size,,Household size.
+housing_cost,,Monthly housing cost, rent, mortgage, or housing expenditure.
+housing_burden,,Housing burden or rent-to-income proxy.
+rooms,,Number of rooms.
+bedrooms,,Number of bedrooms.
+crowding,,Persons-per-room or crowding proxy.
+tenure,,Owner/renter or tenure field.
+move_indicator,,Move or residential change indicator.
+birth_event,,Fertility or birth indicator.
+weight,,Survey weight.
+
