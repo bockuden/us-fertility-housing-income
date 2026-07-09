@@ -9,7 +9,7 @@ Current branch:
 Current status summary:
 
 - Phase A: completed
-- Phase B: pending
+- Phase B: completed
 - Phase C: pending
 - Phase D: pending
 - Phase E: pending
@@ -156,7 +156,16 @@ Success criterion:
 
 Status:
 
-- pending
+- completed
+
+Completed how:
+
+- frozen the panel unit as `person-month`
+- selected women age `18-44` as the primary analytic sample
+- defined the primary outcome as birth in the next observed period
+- defined the main housing-treatment family as rent burden, mortgage burden, crowding, and move-related housing change
+- set `SIPP` as the main identification source and `ACS PUMS` as robustness only
+- documented mover handling, exclusion rules, and fallback annual/household units in `docs/v3_phase_b_design.md`
 
 Tasks:
 
