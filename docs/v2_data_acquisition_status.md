@@ -9,7 +9,7 @@ Notes:
 
 | Source ID | Priority | Access | Geography | Raw file | Status | Years | Rows | Notes | URL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `natality_cdc_county` | `primary` | `manual_wonder` | `county_year_upstream` | `data/raw/cdc_natality_county_year.csv` | `pending_manual_export` | - | - | CDC WONDER county-year natality still requires a manual export into data/raw. | https://wonder.cdc.gov/natality-current.html |
+| `natality_cdc_county` | `primary` | `manual_wonder` | `county_year_upstream` | `data/raw/cdc_natality_county_year.csv` | `present_local` | 2007-2024 | 10973 | Manual CDC WONDER county-year natality export is present locally and ready for V2 cleaning/merge work. | https://wonder.cdc.gov/natality-current.html |
 | `cbsa_delineation_2023` | `primary` | `direct_download` | `county_to_cbsa` | `data/raw/census_cbsa_delineation_2023.csv` | `fallback_from_hud` | - | 1976 | Official Census delineation file was blocked in this environment; created a provisional county-to-CBSA crosswalk from HUD FMR county mappings instead. | https://www.census.gov/programs-surveys/metro-micro/about/delineation-files.html |
 | `acs_cbsa_1y` | `primary` | `api` | `metro_year` | `data/raw/acs_1y_cbsa_profile.csv` | `present_local_with_gap` | 2010-2024 | 5416 | Raw input is present locally. ACS 1-year was downloaded for all reachable years; skipped unavailable release years: [2020]. | https://www.census.gov/data/developers/data-sets/acs-1year.html |
 | `acs_cbsa_5y` | `fallback` | `api` | `metro_year` | `data/raw/acs_5y_cbsa_profile.csv` | `present_local` | 2010-2024 | 5808 | Raw input is present locally and ready for V2 cleaning/merge work. | https://www.census.gov/data/developers/data-sets/acs-5year.html |

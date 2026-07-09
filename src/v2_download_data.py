@@ -177,9 +177,11 @@ def summarize_csv(path: Path) -> tuple[int | None, int | None, int | None]:
     except Exception:
         return None, None, None
     row_count = int(len(df))
-    if "year" not in df.columns or df.empty:
+    normalized = {normalize_label(column): column for column in df.columns}
+    year_column = normalized.get("year")
+    if year_column is None or df.empty:
         return row_count, None, None
-    years = pd.to_numeric(df["year"], errors="coerce").dropna()
+    years = pd.to_numeric(df[year_column], errors="coerce").dropna()
     if years.empty:
         return row_count, None, None
     return row_count, int(years.min()), int(years.max())
@@ -187,10 +189,14 @@ def summarize_csv(path: Path) -> tuple[int | None, int | None, int | None]:
 
 def file_covers_years(path: Path, years: list[int]) -> bool:
     try:
-        frame = pd.read_csv(path, dtype=str, usecols=["year"])
+        frame = pd.read_csv(path, dtype=str)
     except Exception:
         return False
-    available_years = set(pd.to_numeric(frame["year"], errors="coerce").dropna().astype(int).tolist())
+    normalized = {normalize_label(column): column for column in frame.columns}
+    year_column = normalized.get("year")
+    if year_column is None:
+        return False
+    available_years = set(pd.to_numeric(frame[year_column], errors="coerce").dropna().astype(int).tolist())
     return set(years).issubset(available_years)
 
 
@@ -272,6 +278,10 @@ def existing_status(source: V2Source) -> V2SourceStatus:
         message="Raw input is present locally and ready for V2 cleaning/merge work.",
         url=source.url,
     )
+    if source.source_id == "natality_cdc_county":
+        status.message = (
+            "Manual CDC WONDER county-year natality export is present locally and ready for V2 cleaning/merge work."
+        )
     if source.source_id == "acs_cbsa_1y" and source.raw_file.exists():
         frame = pd.read_csv(source.raw_file, dtype=str, usecols=["year"])
         years = sorted(pd.to_numeric(frame["year"], errors="coerce").dropna().astype(int).unique().tolist())
@@ -900,6 +910,10 @@ def blocked_status(source: V2Source, message: str) -> V2SourceStatus:
 
 
 def acquire_source(source: V2Source, session: requests.Session, years: list[int]) -> V2SourceStatus:
+    if source.source_id == "natality_cdc_county" and source.raw_file.exists():
+        row_count, _, _ = summarize_csv(source.raw_file)
+        if row_count and row_count > 0:
+            return existing_status(source)
     if source.raw_file.exists():
         row_count, _, _ = summarize_csv(source.raw_file)
         if row_count and row_count > 0 and file_covers_years(source.raw_file, years):

@@ -4,8 +4,10 @@ from src.v2_download_data import (
     build_bps_frame_from_text,
     build_hud_crosswalk_frame,
     extract_state_abbreviation,
+    file_covers_years,
     load_manifest,
     run_download,
+    summarize_csv,
 )
 
 
@@ -82,3 +84,15 @@ CSA CBSA  Name                                   Total   1 Unit  2 Units  Units 
     assert out.loc[out["cbsa_code"] == "10180", "bps_total_units"].iloc[0] == 387
     assert out.loc[out["cbsa_code"] == "16740", "cbsa_title"].iloc[0] == "Charlotte-Gastonia-Rock Hill, NC-SC"
     assert out.loc[out["cbsa_code"] == "16740", "bps_5plus_units"].iloc[0] == 830
+
+
+def test_manual_cdc_csv_status_helpers_accept_title_case_year_column(tmp_path):
+    raw = tmp_path / "cdc_natality_county_year.csv"
+    raw.write_text(
+        "Notes,Year,County,County Code,Births\n"
+        ",2007,Autauga County,01001,1513\n"
+        ",2008,Autauga County,01001,1492\n",
+        encoding="utf-8",
+    )
+    assert summarize_csv(raw) == (2, 2007, 2008)
+    assert file_covers_years(raw, [2007, 2008])

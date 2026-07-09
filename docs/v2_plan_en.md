@@ -209,13 +209,16 @@ Completed how:
 - verified the V2 pytest subset now passes locally:
   - `9 passed`
 - smoke-checked the new download helpers with direct Python assertions after hitting Windows temp-dir cleanup issues in pytest
-- documented that the remaining missing upstream input is still:
-  - `data/raw/cdc_natality_county_year.csv`, which remains a manual CDC WONDER export by source design
+- confirmed that the manual CDC WONDER county-year export is now present locally:
+  - `data/raw/cdc_natality_county_year.csv`
+- cleaned that raw outcome file into:
+  - `data/interim/fertility_county_clean.csv` (`10908` rows)
+- refreshed the generated acquisition report so `natality_cdc_county` now registers as `present_local`
 
 Remaining for Phase C:
 
 - no additional engineering work remains for the V2 source stack itself
-- the only unresolved upstream dependency is the manual county natality export that must be placed locally before downstream outcome aggregation
+- all currently planned Phase C raw inputs are now present locally and reproducibly cleaned
 
 Tasks:
 

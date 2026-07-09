@@ -123,6 +123,59 @@ Download the natality export from the official CDC WONDER dataset:
 
 The real CDC export may include footer notes after the data table; `src/clean_data.py` drops those non-data rows automatically.
 
+### V2 CDC WONDER County CSV
+
+For the V2 metro-year build, the project also expects a separate county-year natality export:
+
+- source page: [CDC WONDER Natality, 2007-2024](https://wonder.cdc.gov/natality-current.html)
+- local target file: `data/raw/cdc_natality_county_year.csv`
+
+Use this export setup:
+
+- keep the query at the overall county-year level for all births
+- do not add extra demographic filters for age, race, education, marital status, or plurality
+- group the table by `Year` and `County`
+- keep `Births` as the required measure
+- if available in the export, also keep `Birth Rate` and `Fertility Rate` as optional extra columns
+- if the output exposes a county code column such as `County Code`, keep it in the CSV because the V2 cleaner can use it as `county_fips`
+
+Practical click path:
+
+- open the CDC WONDER natality page
+- go to the request form
+- in `Group Results By`, set:
+  - `Group By 1`: `Year`
+  - `Group By 2`: `County`
+- in the time-selection block lower on the form, explicitly select the full year range you need
+- keep the query otherwise broad and national
+- submit the query
+- export the results as CSV from the table page
+- save the file locally as `data/raw/cdc_natality_county_year.csv`
+
+Important year-selection note:
+
+- CDC WONDER defaults to the most recent year only
+- if you do not explicitly select all target years in the year filter section, the export will contain only the latest available year
+- at the moment that default latest year is `2024`
+
+What the V2 pipeline needs from that CSV:
+
+- required identifiers:
+  - `Year`
+  - `County` or `County Name`
+  - `County Code` if CDC includes it
+- required outcome:
+  - `Births`
+- optional but useful:
+  - `Birth Rate`
+  - `Fertility Rate`
+
+Important:
+
+- county `Births` are the authoritative field for V2
+- metro-level outcomes are built later by aggregating county births into CBSAs
+- if CDC adds footer notes below the table, `src/v2_clean_data.py` will ignore those non-data rows during cleaning
+
 ### Census API Key
 
 ACS downloads require a Census API key.
