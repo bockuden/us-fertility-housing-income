@@ -8,7 +8,7 @@ Current branch:
 
 Current status summary:
 
-- Phase A: pending
+- Phase A: in progress
 - Phase B: pending
 - Phase C: pending
 - Phase D: pending
@@ -117,7 +117,14 @@ Operational version:
 
 Status:
 
-- pending
+- in progress
+
+Working notes:
+
+- SIPP is confirmed as the primary public household-panel source
+- ACS PUMS is confirmed as the main public robustness source
+- AHS remains optional as a later housing-depth extension
+- the provisional first panel unit is `person-month`
 
 Tasks:
 
@@ -257,4 +264,3 @@ The next operational step is:
 2. choose the first panel unit and outcome definition
 3. build the cleaning pipeline
 4. only after that move into model estimation
-
