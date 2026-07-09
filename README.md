@@ -45,6 +45,12 @@ Before running any V2 scripts, read the `V2 CDC WONDER County CSV` subsection in
 
 ## Reproducible Workflow
 
+The two workflow blocks below are separate:
+
+- the `V1` block builds the original state-year MVP only
+- the `V2` block builds the metro-year upgrade only
+- running `V2` does not automatically rerun the full `V1` pipeline
+
 ### V1 state-year MVP
 
 After completing the manual CDC download and the Census API key setup described in `Data Acquisition`, run:
@@ -164,6 +170,14 @@ Current V2 event-study conclusion:
 - the best screened candidate is `rent_burden_surge`
 - on the current data stack, that event-study is not persuasive enough to serve as the project's main identification strategy
 - so the right headline for V2 is: stronger FE evidence, exploratory event-study, still not a causal paper
+
+Bottom-line V2 conclusion:
+
+- V2 is materially stronger than the original MVP because it moves to `CBSA-year` geography and a fixed-effects panel design
+- the current fixed-effects results suggest that housing-related pressures still matter after absorbing persistent metro differences and common year shocks
+- in the current specifications, housing supply intensity is positively associated with fertility, while home-value burden is negatively associated with fertility
+- the rent-burden signal is more specification-sensitive, so it should be interpreted more cautiously
+- the project therefore supports a stronger panel-evidence story than V1, but it still does not justify a clean causal claim
 
 Practical portfolio framing:
 
