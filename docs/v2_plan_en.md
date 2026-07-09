@@ -11,7 +11,7 @@ Current status summary:
 - Phase A: completed
 - Phase B: completed
 - Phase C: completed
-- Phase D: not started
+- Phase D: completed
 - Phase E: not started
 - Phase F: not started
 - Phase G: not started
@@ -232,6 +232,41 @@ Success criterion:
 - all V2 sources can be reproducibly collected and cleaned
 
 ## Phase D: Merge and Panel Build
+
+Status:
+
+- completed
+
+Completed how:
+
+- added `src/v2_merge_data.py` as the first dedicated V2 merge/panel builder
+- aggregated county-level natality counts upward into `cbsa_code + year`
+- added explicit handling for ambiguous county-to-CBSA fallback mappings instead of silently duplicating outcome rows
+- built the first processed V2 metro-year analytical panel:
+  - `data/processed/us_cbsa_year_panel_v2.csv`
+- combined ACS sources with an explicit `acs_1y` primary rule and a documented `acs_5y` fallback only where annual ACS 1-year data are absent
+- aggregated HUD FMR subdivisions into one metro-year rent value using `hud_county_rows` weighted averages
+- merged FHFA, HUD FMR, BPS, LAUS, and QCEW layers into the metro-year panel with duplicate-key validation
+- generated dedicated Phase D diagnostics in `reports/tables/`:
+  - `v2_panel_missingness.csv`
+  - `v2_panel_coverage_by_year.csv`
+  - `v2_outcome_county_coverage_by_year.csv`
+  - `v2_merge_diagnostics.csv`
+  - `v2_unmatched_outcome_counties.csv`
+  - `v2_ambiguous_crosswalk_counties.csv`
+- verified the current real-data V2 panel shape:
+  - `4661` rows
+  - `315` CBSAs
+  - `2010-2024`
+- documented an important current limitation through the diagnostics rather than hiding it:
+  - the present manual county natality extract covers only part of the full county universe, so a non-trivial share of metro-year outcome rows has partial county coverage
+- smoke-checked the new merge logic with direct Python test harness assertions after the recurring Windows temp-dir cleanup issue interfered with `pytest` teardown
+- confirmed key current diagnostics on the real merged panel:
+  - `acs_fallback_rows = 309`
+  - `partial_county_coverage_rows = 2499`
+  - `mean_county_coverage_ratio = 0.728305`
+  - `unmatched_outcome_unique_counties = 73`
+  - `ambiguous_crosswalk_counties = 5`
 
 Tasks:
 
