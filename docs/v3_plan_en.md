@@ -10,7 +10,7 @@ Current status summary:
 
 - Phase A: completed
 - Phase B: completed
-- Phase C: pending
+- Phase C: in progress
 - Phase D: pending
 - Phase E: pending
 - Phase F: pending
@@ -183,7 +183,23 @@ Success criterion:
 
 Status:
 
-- pending
+- in progress
+
+Working notes:
+
+- added the V3 source-status checker in `src/v3_download_data.py`
+- added the flexible SIPP cleaner in `src/v3_clean_data.py`
+- added the first V3 panel builder in `src/v3_panel.py`
+- added a SIPP column-map template in `docs/v3_sipp_column_map_template.csv`
+- smoke-tested the pipeline on a synthetic zipped SIPP-like file
+- the remaining work is to connect the scripts to the real public SIPP raw file and confirm the exact column map
+
+Completed how:
+
+- built a reusable raw-source status report path for V3
+- built a flexible alias-based cleaner that can survive raw column-name drift
+- built a panel constructor that adds lagged variables and a first-pass `birth_next_period` label
+- verified the new pipeline end-to-end on synthetic SIPP-style input
 
 Tasks:
 
