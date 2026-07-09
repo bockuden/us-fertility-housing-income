@@ -180,7 +180,6 @@ Key local outputs:
 - housing ablation: `reports/tables/housing_ablation_metrics.csv`
 - coefficient shift table: `reports/tables/income_housing_coefficient_shift.csv`
 - project findings note: `reports/final_summary.md`
-- portfolio pitch note: `reports/portfolio_pitch.md`
 - V2 merge diagnostics: `reports/tables/v2_merge_diagnostics.csv`
 - V2 model readiness summary: `reports/tables/v2_model_readiness_summary.csv`
 - V2 econometric summary: `reports/tables/v2_econometric_model_summary.csv`
