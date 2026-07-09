@@ -13,7 +13,7 @@ Current status summary:
 - Phase C: completed
 - Phase D: completed
 - Phase E: completed
-- Phase F: not started
+- Phase F: completed
 - Phase G: not started
 - Phase H: not started
 
@@ -349,6 +349,49 @@ Success criterion:
 - a modeling-ready V2 feature table
 
 ## Phase F: Baseline Econometric Layer
+
+Status:
+
+- completed
+
+Completed how:
+
+- added `statsmodels` to `requirements.txt` so the V2 econometric layer can estimate OLS models with clustered standard errors
+- added `src/v2_econometric.py` as the dedicated Phase F econometric runner
+- estimated the first V2 pooled OLS baseline specifications on the current feature table
+- estimated the first V2 `two-way fixed effects` specifications with:
+  - `CBSA` fixed effects
+  - `year` fixed effects
+  - cluster-robust standard errors at the `cbsa_code` level
+- ran each specification in two variants:
+  - without lagged outcome
+  - with `fertility_rate_lag1`
+- ran the current econometric stack on two analytical slices:
+  - `core`
+  - `strict`
+- generated dedicated Phase F outputs in `reports/tables/`:
+  - `v2_econometric_model_summary.csv`
+  - `v2_econometric_key_coefficients.csv`
+  - `v2_econometric_all_coefficients.csv`
+  - `v2_econometric_sample_summary.csv`
+- added Phase F tests in:
+  - `tests/test_v2_econometric.py`
+- verified the real-data econometric run completes successfully on the current V2 feature table
+- smoke-checked the econometric runner with a synthetic Python harness after the recurring Windows temp-dir cleanup issue made standard temporary-directory teardown unreliable
+- confirmed the current sample sizes used by the real-data Phase F layer:
+  - `core` slice: `4142` rows, `294` CBSAs
+  - `strict` slice: `1722` rows, `136` CBSAs
+- confirmed the lagged-outcome versions materially raise fit, as expected:
+  - `core_pooled_ols_no_lag R2 = 0.1424`
+  - `core_pooled_ols_with_lag R2 = 0.9540`
+  - `core_twfe_no_lag R2 = 0.9320`
+  - `core_twfe_with_lag R2 = 0.9655`
+  - `strict_twfe_no_lag R2 = 0.9475`
+  - `strict_twfe_with_lag R2 = 0.9673`
+- confirmed that key housing terms remain active in the FE layer on the current specification:
+  - `permit_rate_per_1000_population_winsor_p01_p99` is positive and statistically significant in the current FE runs
+  - `home_value_to_income_ratio_winsor_p01_p99` is negative in the current FE runs, and significant in the lagged FE specifications
+  - `rent_to_income_ratio_winsor_p01_p99` stays positive in the current FE specifications, but its significance is weaker and more specification-sensitive than the permit term
 
 Tasks:
 
