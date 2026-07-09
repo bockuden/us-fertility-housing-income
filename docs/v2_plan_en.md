@@ -12,7 +12,7 @@ Current status summary:
 - Phase B: completed
 - Phase C: completed
 - Phase D: completed
-- Phase E: not started
+- Phase E: completed
 - Phase F: not started
 - Phase G: not started
 - Phase H: not started
@@ -280,6 +280,54 @@ Success criterion:
 - one stable merged panel ready for modeling
 
 ## Phase E: Feature Engineering
+
+Status:
+
+- completed
+
+Completed how:
+
+- added `src/v2_features.py` as the dedicated Phase E feature builder for the V2 metro-year panel
+- built the first processed V2 feature table:
+  - `data/processed/us_cbsa_year_features_v2.csv`
+- expanded the panel from `39` base columns to `145` modeling-ready columns
+- added core affordability and housing-structure features:
+  - `rent_to_income_ratio`
+  - `home_value_to_income_ratio`
+  - `price_to_rent_ratio`
+  - `permit_rate_per_1000_population`
+  - `single_family_permit_share`
+  - `multifamily_permit_share`
+  - `fiveplus_permit_share`
+- added labor-market affordability link features:
+  - `qcew_pay_to_income_ratio`
+  - `fmr_to_qcew_pay_ratio`
+- added time-series features within each CBSA:
+  - `lag1`
+  - `lag2`
+  - year-over-year `pct_change`
+  - year-over-year `diff`
+  - selected `ma3` rolling features
+- added `log1p_` transforms for key scale-heavy variables
+- added `winsor_p01_p99` versions for selected ratio and intensity features
+- added explicit model-slice flags so downstream FE work can choose between wider and stricter analytical subsets:
+  - `model_ready_v2_core`
+  - `model_ready_v2_no_acs_fallback`
+  - `model_ready_v2_full_county_coverage`
+  - `model_ready_v2_strict`
+- generated Phase E reports in `reports/tables/`:
+  - `v2_feature_catalog.csv`
+  - `v2_feature_coverage_by_year.csv`
+  - `v2_model_readiness_summary.csv`
+- added dedicated Phase E tests in:
+  - `tests/test_v2_features.py`
+- ran the real-data feature builder successfully on the current V2 panel
+- smoke-checked the new feature logic with a direct Python harness after the recurring Windows temp-dir cleanup issue interfered with normal temporary-directory teardown
+- confirmed current real-data readiness counts:
+  - `model_ready_v2_core = 4142`
+  - `model_ready_v2_no_acs_fallback = 3849`
+  - `model_ready_v2_full_county_coverage = 1857`
+  - `model_ready_v2_strict = 1722`
 
 Tasks:
 
