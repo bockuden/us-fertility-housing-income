@@ -14,7 +14,7 @@ Current status summary:
 - Phase D: completed
 - Phase E: completed
 - Phase F: completed
-- Phase G: not started
+- Phase G: completed
 - Phase H: not started
 
 ## 1. Goal
@@ -407,6 +407,48 @@ Success criterion:
 - a default specification that is clearly stronger than the V1 MVP
 
 ## Phase G: Event Study or Shock Layer
+
+Status:
+
+- completed
+
+Completed how:
+
+- added `src/v2_event_study.py` as the dedicated Phase G shock-screen and provisional event-study runner
+- screened multiple common-event shock candidates directly on the current V2 `core` panel rather than forcing an arbitrary single design
+- used a balanced `2018-2024` metro-year sample and a common `2022` event year
+- defined treatment candidates using large `2019 -> 2022` changes in:
+  - `rent_to_income_ratio`
+  - `housing_cost_index`
+  - `home_value_to_income_ratio`
+  - `permit_rate_per_1000_population`
+  - `unemployment_rate`
+- generated dedicated Phase G outputs in `reports/tables/`:
+  - `v2_shock_screen.csv`
+  - `v2_event_study_summary.csv`
+  - `v2_event_study_coefficients.csv`
+  - `v2_event_study_sample.csv`
+  - `v2_event_study_treatment_sample.csv`
+- added Phase G tests in:
+  - `tests/test_v2_event_study.py`
+- verified the real-data shock screen and event-study runner complete successfully on the current V2 feature table
+- smoke-checked the Phase G logic with a direct Python harness after the recurring Windows temporary-directory cleanup issue made teardown unreliable
+- found that the best screened candidate on the current real panel is:
+  - `rent_burden_surge`
+- confirmed the current selected event-study sample shape:
+  - `1470` rows
+  - `210` CBSAs
+  - `53` treated CBSAs
+  - `157` control CBSAs
+- reached the key methodological conclusion for the current MVP/V2 state:
+  - the provisional event-study layer is feasible to run, but it is not yet persuasive enough to upgrade the project into a credible event-study story
+- documented why the current selected candidate does not clear the bar:
+  - pre-period coefficients are not statistically alarming, but they are similar in magnitude to post-period coefficients
+  - post-period coefficients are also weak and not statistically significant in the current common-event design
+  - this means the current shock screen is useful as a design probe, but not yet as a strong causal layer
+- formal Phase G decision on the current data stack:
+  - keep the project anchored on the Phase F fixed-effects baseline
+  - treat the current event-study output as a documented exploratory layer rather than as the headline identification strategy
 
 Tasks:
 
