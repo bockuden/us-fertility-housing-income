@@ -32,6 +32,12 @@ Two setup steps are required first:
 
 Without those two inputs, the workflow below will not complete as expected.
 
+If you also want to run the V2 metro-year pipeline, one more manual CDC file is required:
+
+- manually download the county-year CDC WONDER export and place it at `data/raw/cdc_natality_county_year.csv`
+
+Before running any V2 scripts, read the `V2 CDC WONDER County CSV` subsection in `Data Acquisition`, because that export has a separate setup and CDC WONDER defaults to only the most recent year unless you explicitly select all years.
+
 ## Reproducible Workflow
 
 After completing the manual CDC download and the Census API key setup described in `Data Acquisition`, run:
