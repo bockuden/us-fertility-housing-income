@@ -10,7 +10,7 @@ Current status summary:
 
 - Phase A: completed
 - Phase B: completed
-- Phase C: in progress
+- Phase C: completed
 - Phase D: not started
 - Phase E: not started
 - Phase F: not started
@@ -170,7 +170,7 @@ Success criterion:
 
 Status:
 
-- in progress
+- completed
 
 Completed how:
 
@@ -187,25 +187,35 @@ Completed how:
   - adding `BLS_API_KEY` support from `.env`
   - fixing the metro `series_id` format
   - skipping non-numeric monthly placeholders such as `-`
-- documented the current blocked sources for this environment:
-  - Census BPS direct files return `HTTP 403`
-  - BLS QCEW is still deferred
+- recovered Census BPS through the working official `census.gov` text/xls routes and built:
+  - `data/raw/census_bps_cbsa.csv`
+- recovered BLS QCEW through the official annual singlefile archives and built:
+  - `data/raw/bls_qcew_metro.csv`
+- added resumable year-cache logic for the heavy QCEW source
 - added `src/v2_clean_data.py` with working cleaning contracts for:
   - `natality_county`
   - `cbsa_crosswalk`
+  - `acs_cbsa_1y`
+  - `acs_cbsa_5y`
+  - `fhfa_hpi_metro`
+  - `hud_fmr_metro`
+  - `census_bps_cbsa`
+  - `bls_laus_metro`
+  - `bls_qcew_metro`
+- generated interim-ready cleaned outputs for every downloaded metro-year raw source in `data/interim/`
 - added V2 unit tests in:
   - `tests/test_v2_download_data.py`
   - `tests/test_v2_clean_data.py`
-- verified the new V2 tests pass locally with a controlled pytest temp directory
+- verified the V2 pytest subset now passes locally:
+  - `9 passed`
 - smoke-checked the new download helpers with direct Python assertions after hitting Windows temp-dir cleanup issues in pytest
+- documented that the remaining missing upstream input is still:
+  - `data/raw/cdc_natality_county_year.csv`, which remains a manual CDC WONDER export by source design
 
 Remaining for Phase C:
 
-- add cleaning contracts for the newly downloaded ACS, FHFA, and HUD raw files
-- add a cleaning contract for the newly downloaded LAUS metro raw file
-- decide whether Census BPS needs a browser/manual fallback or should stay explicitly blocked for the first V2 analytical slice
-- add cleaning contracts for ACS, FHFA, HUD FMR, BPS, LAUS, and QCEW
-- expand unit coverage across the full V2 source stack
+- no additional engineering work remains for the V2 source stack itself
+- the only unresolved upstream dependency is the manual county natality export that must be placed locally before downstream outcome aggregation
 
 Tasks:
 

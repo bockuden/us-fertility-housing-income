@@ -1,6 +1,12 @@
 import pandas as pd
 
-from src.v2_download_data import build_hud_crosswalk_frame, extract_state_abbreviation, load_manifest, run_download
+from src.v2_download_data import (
+    build_bps_frame_from_text,
+    build_hud_crosswalk_frame,
+    extract_state_abbreviation,
+    load_manifest,
+    run_download,
+)
 
 
 def test_v2_load_manifest_reads_extended_columns(tmp_path, monkeypatch):
@@ -33,7 +39,7 @@ def test_v2_run_download_writes_status_doc(tmp_path, monkeypatch):
     import src.v2_download_data as v2_download_data
 
     monkeypatch.setattr(v2_download_data, "PROJECT_ROOT", tmp_path)
-    results = run_download(manifest, docs, strict=False)
+    results = run_download(manifest, docs, strict=False, years=[2020])
     assert results[0].status == "present_local"
     assert "acs" in docs.read_text(encoding="utf-8")
 
@@ -58,3 +64,21 @@ def test_build_hud_crosswalk_frame_derives_county_to_cbsa_mapping():
     assert out.loc[0, "county_fips"] == "01001"
     assert out.loc[0, "cbsa_code"] == "33860"
     assert out.loc[0, "state_fips"] == "01"
+
+
+def test_build_bps_frame_from_text_handles_wrapped_names():
+    text = """Table 3yu. New Privately Owned Housing Units Authorized
+           Unadjusted Units by Metropolitan Area
+
+           December  2010 Year-to-Date
+
+CSA CBSA  Name                                   Total   1 Unit  2 Units  Units  or more  or more
+
+999 10180 Abilene, TX                             387     269       2       0     116       7
+172 16740 Charlotte-Gastonia-Rock Hill,* NC-SC
+                                                 5593    4518       4     241     830      44
+"""
+    out = build_bps_frame_from_text(text, year=2010)
+    assert out.loc[out["cbsa_code"] == "10180", "bps_total_units"].iloc[0] == 387
+    assert out.loc[out["cbsa_code"] == "16740", "cbsa_title"].iloc[0] == "Charlotte-Gastonia-Rock Hill, NC-SC"
+    assert out.loc[out["cbsa_code"] == "16740", "bps_5plus_units"].iloc[0] == 830

@@ -38,6 +38,89 @@ SOURCE_CONTRACTS: dict[str, V2SourceContract] = {
         ("county_fips", "county_name", "state_fips", "state_name", "cbsa_code", "cbsa_title"),
         ("county_fips", "cbsa_code"),
     ),
+    "acs_cbsa_1y": V2SourceContract(
+        "acs_1y_cbsa_profile.csv",
+        "acs_1y_cbsa_clean.csv",
+        (
+            "cbsa_code",
+            "cbsa_title",
+            "year",
+            "median_household_income",
+            "median_gross_rent",
+            "median_home_value",
+            "total_population",
+            "female_15_44",
+            "acs_dataset",
+        ),
+        ("cbsa_code", "year"),
+    ),
+    "acs_cbsa_5y": V2SourceContract(
+        "acs_5y_cbsa_profile.csv",
+        "acs_5y_cbsa_clean.csv",
+        (
+            "cbsa_code",
+            "cbsa_title",
+            "year",
+            "median_household_income",
+            "median_gross_rent",
+            "median_home_value",
+            "total_population",
+            "female_15_44",
+            "acs_dataset",
+        ),
+        ("cbsa_code", "year"),
+    ),
+    "fhfa_hpi_metro": V2SourceContract(
+        "fhfa_hpi_metro.csv",
+        "fhfa_hpi_metro_clean.csv",
+        ("cbsa_code", "cbsa_title", "year", "fhfa_hpi", "fhfa_quarters"),
+        ("cbsa_code", "year"),
+    ),
+    "hud_fmr_metro": V2SourceContract(
+        "hud_fmr_metro.csv",
+        "hud_fmr_metro_clean.csv",
+        ("cbsa_code", "hud_area_code", "hud_area_name", "year", "fmr_2br", "hud_county_rows"),
+        ("cbsa_code", "hud_area_code", "year"),
+    ),
+    "census_bps_cbsa": V2SourceContract(
+        "census_bps_cbsa.csv",
+        "census_bps_cbsa_clean.csv",
+        (
+            "cbsa_code",
+            "cbsa_title",
+            "year",
+            "bps_total_units",
+            "bps_1_unit",
+            "bps_2_units",
+            "bps_3_4_units",
+            "bps_5plus_units",
+            "bps_5plus_structures",
+            "bps_source_file",
+        ),
+        ("cbsa_code", "year"),
+    ),
+    "bls_laus_metro": V2SourceContract(
+        "bls_laus_metro.csv",
+        "bls_laus_metro_clean.csv",
+        ("cbsa_code", "cbsa_title", "state_fips", "year", "unemployment_rate", "laus_months"),
+        ("cbsa_code", "year"),
+    ),
+    "bls_qcew_metro": V2SourceContract(
+        "bls_qcew_metro.csv",
+        "bls_qcew_metro_clean.csv",
+        (
+            "cbsa_code",
+            "cbsa_title",
+            "qcew_area_fips",
+            "year",
+            "annual_avg_estabs",
+            "annual_avg_emplvl",
+            "total_annual_wages",
+            "annual_avg_wkly_wage",
+            "avg_annual_pay",
+        ),
+        ("cbsa_code", "year"),
+    ),
 }
 
 COLUMN_ALIASES = {
@@ -57,10 +140,36 @@ COLUMN_ALIASES = {
     "metropolitan_statistical_area_micropolitan_statistical_area_title": "cbsa_title",
     "birth_count": "births",
     "births_count": "births",
+    "annual_avg_weekly_wage": "annual_avg_wkly_wage",
     "time": "year",
     "time_period": "year",
 }
-NUMERIC_COLUMNS = {"year", "births"}
+NUMERIC_COLUMNS = {
+    "year",
+    "births",
+    "median_household_income",
+    "median_gross_rent",
+    "median_home_value",
+    "total_population",
+    "female_15_44",
+    "fhfa_hpi",
+    "fhfa_quarters",
+    "fmr_2br",
+    "hud_county_rows",
+    "bps_total_units",
+    "bps_1_unit",
+    "bps_2_units",
+    "bps_3_4_units",
+    "bps_5plus_units",
+    "bps_5plus_structures",
+    "unemployment_rate",
+    "laus_months",
+    "annual_avg_estabs",
+    "annual_avg_emplvl",
+    "total_annual_wages",
+    "annual_avg_wkly_wage",
+    "avg_annual_pay",
+}
 
 
 def normalize_column_name(name: str) -> str:
@@ -91,6 +200,8 @@ def drop_non_data_rows(df: pd.DataFrame, source: str) -> pd.DataFrame:
         out = out.loc[parse_numeric(out["year"]).notna()].copy()
     if source == "cbsa_crosswalk" and "cbsa_code" in out.columns:
         out = out.loc[normalize_code_series(out["cbsa_code"], 5).notna()].copy()
+    if source == "census_bps_cbsa" and "year" in out.columns:
+        out = out.loc[parse_numeric(out["year"]).notna()].copy()
     return out
 
 
@@ -115,7 +226,11 @@ def standardize_geography(df: pd.DataFrame) -> pd.DataFrame:
         out["state_fips"] = normalize_code_series(out["state_fips"], 2)
     if "cbsa_code" in out.columns:
         out["cbsa_code"] = normalize_code_series(out["cbsa_code"], 5)
-    text_columns = [column for column in ["county_name", "state_name", "cbsa_title"] if column in out.columns]
+    text_columns = [
+        column
+        for column in ["county_name", "state_name", "cbsa_title", "hud_area_code", "hud_area_name", "acs_dataset", "bps_source_file", "qcew_area_fips"]
+        if column in out.columns
+    ]
     for column in text_columns:
         out[column] = out[column].astype(str).str.strip()
     return out
@@ -126,6 +241,20 @@ def validate_unique_key(df: pd.DataFrame, source: str, key_columns: tuple[str, .
     if duplicates.any():
         examples = df.loc[duplicates, list(key_columns)].drop_duplicates().head(10).to_dict("records")
         raise ValueError(f"{source} has duplicate key rows: {examples}")
+
+
+def collapse_source_duplicates(df: pd.DataFrame, source: str, key_columns: tuple[str, ...]) -> pd.DataFrame:
+    if source != "cbsa_crosswalk":
+        return df
+    duplicates = df.duplicated(subset=list(key_columns), keep=False)
+    if not duplicates.any():
+        return df
+    aggregations = {
+        column: "first"
+        for column in df.columns
+        if column not in key_columns
+    }
+    return df.groupby(list(key_columns), as_index=False).agg(aggregations)
 
 
 def clean_source(source: str, raw_dir: Path, interim_dir: Path) -> Path:
@@ -141,6 +270,8 @@ def clean_source(source: str, raw_dir: Path, interim_dir: Path) -> Path:
     validate_required_columns(df, contract, source)
     df = standardize_geography(df)
     df = coerce_types(df)
+    df = df.drop_duplicates().copy()
+    df = collapse_source_duplicates(df, source, contract.key_columns)
     validate_unique_key(df, source, contract.key_columns)
 
     ordered = list(dict.fromkeys([*contract.key_columns, *contract.required_columns, *df.columns]))
@@ -156,6 +287,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", choices=tuple(SOURCE_CONTRACTS) + ("all",), default="all")
     parser.add_argument("--raw-dir", type=Path, default=PROJECT_ROOT / "data" / "raw")
     parser.add_argument("--interim-dir", type=Path, default=PROJECT_ROOT / "data" / "interim")
+    parser.add_argument("--skip-missing", action="store_true")
     return parser.parse_args()
 
 
@@ -163,7 +295,12 @@ def main() -> None:
     args = parse_args()
     sources = SOURCE_CONTRACTS.keys() if args.source == "all" else (args.source,)
     for source in sources:
-        clean_source(source, args.raw_dir, args.interim_dir)
+        try:
+            clean_source(source, args.raw_dir, args.interim_dir)
+        except FileNotFoundError:
+            if not args.skip_missing:
+                raise
+            print(f"skipped {source}: raw input is missing")
 
 
 if __name__ == "__main__":

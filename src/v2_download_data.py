@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from io import BytesIO, StringIO
 import os
 from pathlib import Path
+from zipfile import ZipFile
 
 import pandas as pd
 import requests
@@ -44,10 +45,14 @@ FHFA_HPI_METRO_URL = "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_a
 HUD_FMR_LANDING_URL = "https://www.huduser.gov/portal/datasets/fmr.html"
 HUD_FMR_CSV_URL = "https://www.huduser.gov/portal/datasets/FMR/FMR_2Bed_1983_2026.csv"
 BLS_TIMESERIES_URL = "https://api.bls.gov/publicAPI/v2/timeseries/data/"
+QCEW_ANNUAL_SINGLEFILE_TEMPLATE = "https://data.bls.gov/cew/data/files/{year}/csv/{year}_annual_singlefile.zip"
 CENSUS_CBSA_DELINEATION_URL = (
     "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/"
     "delineation-files/list1_2023.xlsx"
 )
+BPS_HISTORICAL_TEXT_TEMPLATE = "https://www.census.gov/construction/bps/txt/t3yu{year}12.txt"
+BPS_MSA_XLS_TEMPLATE = "https://www.census.gov/construction/bps/xls/msaannual_{year}99.xls"
+BPS_CBSA_XLS_TEMPLATE = "https://www.census.gov/construction/bps/xls/cbsaannual_{year}99.xls"
 DEFAULT_START_YEAR = 2010
 DEFAULT_END_YEAR = 2024
 STATE_ABBR_TO_FIPS = {
@@ -137,6 +142,13 @@ class DownloadError(RuntimeError):
     """Raised when a remote source cannot be acquired in this environment."""
 
 
+BPS_TEXT_ROW_RE = re.compile(
+    r"^\s*(?P<csa>\d{3})\s+(?P<cbsa>\d{5})\s+(?P<name>.+?)\s+"
+    r"(?P<total>\d+)\s+(?P<one_unit>\d+)\s+(?P<two_units>\d+)\s+"
+    r"(?P<three_four_units>\d+)\s+(?P<five_plus_units>\d+)\s+(?P<five_plus_structures>\d+)\s*$"
+)
+
+
 def load_manifest(path: Path) -> list[V2Source]:
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
@@ -173,6 +185,15 @@ def summarize_csv(path: Path) -> tuple[int | None, int | None, int | None]:
     return row_count, int(years.min()), int(years.max())
 
 
+def file_covers_years(path: Path, years: list[int]) -> bool:
+    try:
+        frame = pd.read_csv(path, dtype=str, usecols=["year"])
+    except Exception:
+        return False
+    available_years = set(pd.to_numeric(frame["year"], errors="coerce").dropna().astype(int).tolist())
+    return set(years).issubset(available_years)
+
+
 def default_years(start_year: int = DEFAULT_START_YEAR, end_year: int = DEFAULT_END_YEAR) -> list[int]:
     if end_year < start_year:
         raise ValueError("end_year must be greater than or equal to start_year")
@@ -202,6 +223,10 @@ def parse_numeric_series(series: pd.Series) -> pd.Series:
     return pd.to_numeric(series.astype(str).str.replace(",", "", regex=False).str.strip(), errors="coerce")
 
 
+def normalize_label(value: object) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
+
+
 def build_session() -> requests.Session:
     session = requests.Session()
     session.headers.update(
@@ -223,6 +248,13 @@ def read_frame(path: Path) -> pd.DataFrame:
 def load_state_lookup() -> pd.DataFrame:
     path = PROJECT_ROOT / "data" / "reference" / "state_fips.csv"
     return pd.read_csv(path, dtype=str)[["state_fips", "state_name"]].drop_duplicates()
+
+
+def load_qcew_cbsa_lookup() -> pd.DataFrame:
+    cbsa = load_cbsa_reference().copy()
+    cbsa = cbsa[cbsa["cbsa_code"].astype(str).str.fullmatch(r"\d{5}")].drop_duplicates(subset=["cbsa_code"])
+    cbsa["qcew_area_fips"] = "C" + cbsa["cbsa_code"].astype(str).str[:4]
+    return cbsa[["cbsa_code", "cbsa_title", "qcew_area_fips"]]
 
 
 def existing_status(source: V2Source) -> V2SourceStatus:
@@ -653,6 +685,204 @@ def fetch_bls_laus(source: V2Source, session: requests.Session, years: list[int]
     return existing_status(source)
 
 
+def bps_annual_url(year: int) -> str:
+    if year <= 2018:
+        return BPS_HISTORICAL_TEXT_TEMPLATE.format(year=year)
+    if year <= 2023:
+        return BPS_MSA_XLS_TEMPLATE.format(year=year)
+    return BPS_CBSA_XLS_TEMPLATE.format(year=year)
+
+
+def build_bps_frame_from_text(text: str, year: int) -> pd.DataFrame:
+    started = False
+    buffer: str | None = None
+    rows: list[dict[str, object]] = []
+    for raw_line in text.splitlines():
+        line = raw_line.rstrip()
+        if not started:
+            if "CSA CBSA" in line and "Name" in line:
+                started = True
+            continue
+        if not line.strip():
+            continue
+        if line.lstrip().startswith(("Source:", "Released:", "Metropolitan Building Permits")):
+            break
+        if re.match(r"^\s*\d{3}\s+\d{5}\s+", line):
+            buffer = line.strip()
+        elif buffer is not None:
+            buffer = f"{buffer} {line.strip()}"
+        else:
+            continue
+        match = BPS_TEXT_ROW_RE.match(buffer)
+        if match:
+            rows.append(
+                {
+                    "cbsa_code": match.group("cbsa"),
+                    "cbsa_title": match.group("name").replace("*", "").strip(),
+                    "year": year,
+                    "bps_total_units": int(match.group("total")),
+                    "bps_1_unit": int(match.group("one_unit")),
+                    "bps_2_units": int(match.group("two_units")),
+                    "bps_3_4_units": int(match.group("three_four_units")),
+                    "bps_5plus_units": int(match.group("five_plus_units")),
+                    "bps_5plus_structures": int(match.group("five_plus_structures")),
+                    "bps_source_file": f"t3yu{year}12.txt",
+                }
+            )
+            buffer = None
+    if not rows:
+        raise DownloadError(f"BPS historical text parser found no metro rows for {year}.")
+    return pd.DataFrame(rows)
+
+
+def build_bps_frame_from_excel(content: bytes, year: int) -> pd.DataFrame:
+    engine = "openpyxl" if content[:2] == b"PK" else "xlrd"
+    workbook = pd.ExcelFile(BytesIO(content), engine=engine)
+    frame = workbook.parse(sheet_name=workbook.sheet_names[0], header=None, dtype=str)
+    header_row = None
+    for index in range(min(len(frame), 12)):
+        row = [str(value).strip() for value in frame.iloc[index].tolist()]
+        if len(row) >= 3 and row[0] == "CSA" and row[1] == "CBSA" and row[2] == "Name":
+            header_row = index
+            break
+    if header_row is None:
+        raise DownloadError(f"BPS annual workbook did not expose the expected header row for {year}.")
+
+    header = [normalize_label(value) for value in frame.iloc[header_row].tolist()]
+    data = frame.iloc[header_row + 2 :].copy()
+    data.columns = header
+    rename_map = {
+        "cbsa": "cbsa_code",
+        "name": "cbsa_title",
+        "metro_micro_code": "metro_micro_code",
+        "total": "bps_total_units",
+        "1_unit": "bps_1_unit",
+        "2_units": "bps_2_units",
+        "3_and_4_units": "bps_3_4_units",
+        "5_units_or_more": "bps_5plus_units",
+        "num_of_structures_with_5_units_or_more": "bps_5plus_structures",
+    }
+    data = data.rename(columns=rename_map)
+    data["cbsa_code"] = data["cbsa_code"].astype(str).str.extract(r"(\d{5})")[0]
+    data = data.dropna(subset=["cbsa_code"]).copy()
+    if "metro_micro_code" in data.columns:
+        data = data[data["metro_micro_code"].astype(str).str.strip().eq("2")].copy()
+    for column in [
+        "bps_total_units",
+        "bps_1_unit",
+        "bps_2_units",
+        "bps_3_4_units",
+        "bps_5plus_units",
+        "bps_5plus_structures",
+    ]:
+        data[column] = parse_numeric_series(data[column])
+    data = data.dropna(subset=["bps_total_units"]).copy()
+    output = data[
+        [
+            "cbsa_code",
+            "cbsa_title",
+            "bps_total_units",
+            "bps_1_unit",
+            "bps_2_units",
+            "bps_3_4_units",
+            "bps_5plus_units",
+            "bps_5plus_structures",
+        ]
+    ].copy()
+    output["cbsa_title"] = output["cbsa_title"].astype(str).str.replace("*", "", regex=False).str.strip()
+    output["year"] = year
+    output["bps_source_file"] = Path(bps_annual_url(year)).name
+    return output.sort_values(["cbsa_code"]).reset_index(drop=True)
+
+
+def fetch_bps_cbsa(source: V2Source, session: requests.Session, years: list[int]) -> V2SourceStatus:
+    frames: list[pd.DataFrame] = []
+    for year in years:
+        url = bps_annual_url(year)
+        response = session.get(url, timeout=300)
+        response.raise_for_status()
+        if year <= 2018:
+            frames.append(build_bps_frame_from_text(response.text, year))
+        else:
+            frames.append(build_bps_frame_from_excel(response.content, year))
+    output = pd.concat(frames, ignore_index=True)
+    output = output.drop_duplicates(subset=["cbsa_code", "year"], keep="first").sort_values(["cbsa_code", "year"])
+    source.raw_file.parent.mkdir(parents=True, exist_ok=True)
+    output.to_csv(source.raw_file, index=False)
+    return existing_status(source)
+
+
+def fetch_qcew_metro(source: V2Source, session: requests.Session, years: list[int]) -> V2SourceStatus:
+    lookup = load_qcew_cbsa_lookup()
+    area_map = {
+        row.qcew_area_fips: (row.cbsa_code, row.cbsa_title)
+        for row in lookup.drop_duplicates(subset=["qcew_area_fips"]).itertuples(index=False)
+    }
+    target_area_fips = set(area_map)
+    cache_dir = source.raw_file.parent / "_qcew_year_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    frames: list[pd.DataFrame] = []
+    for year in years:
+        year_cache = cache_dir / f"bls_qcew_metro_{year}.csv"
+        if year_cache.exists():
+            frames.append(pd.read_csv(year_cache, dtype=str))
+            continue
+        year_chunks: list[pd.DataFrame] = []
+        last_error: Exception | None = None
+        for attempt in range(1, 4):
+            try:
+                response = session.get(QCEW_ANNUAL_SINGLEFILE_TEMPLATE.format(year=year), timeout=300)
+                response.raise_for_status()
+                archive = ZipFile(BytesIO(response.content))
+                member = next((name for name in archive.namelist() if name.lower().endswith(".csv")), None)
+                if member is None:
+                    raise DownloadError(f"QCEW archive for {year} did not contain a CSV payload.")
+                year_chunks = []
+                with archive.open(member) as handle:
+                    for chunk in pd.read_csv(handle, dtype=str, chunksize=200000):
+                        subset = chunk[
+                            chunk["area_fips"].isin(target_area_fips)
+                            & chunk["own_code"].astype(str).eq("0")
+                            & chunk["industry_code"].astype(str).eq("10")
+                            & chunk["agglvl_code"].astype(str).eq("40")
+                            & chunk["qtr"].astype(str).eq("A")
+                        ].copy()
+                        if subset.empty:
+                            continue
+                        year_chunks.append(
+                            subset[
+                                [
+                                    "area_fips",
+                                    "year",
+                                    "annual_avg_estabs",
+                                    "annual_avg_emplvl",
+                                    "total_annual_wages",
+                                    "annual_avg_wkly_wage",
+                                    "avg_annual_pay",
+                                ]
+                            ]
+                        )
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if attempt == 3:
+                    raise DownloadError(f"QCEW download failed for {year} after 3 attempts: {exc}") from exc
+        if not year_chunks:
+            detail = f" Last error: {last_error}" if last_error is not None else ""
+            raise DownloadError(f"QCEW annual singlefile did not return any metro total rows for {year}.{detail}")
+        year_frame = pd.concat(year_chunks, ignore_index=True)
+        year_frame["cbsa_code"] = year_frame["area_fips"].map(lambda value: area_map[value][0])
+        year_frame["cbsa_title"] = year_frame["area_fips"].map(lambda value: area_map[value][1])
+        year_frame = year_frame.rename(columns={"area_fips": "qcew_area_fips"})
+        year_frame.to_csv(year_cache, index=False)
+        frames.append(year_frame)
+    output = pd.concat(frames, ignore_index=True)
+    output = output.drop_duplicates(subset=["cbsa_code", "year"], keep="first").sort_values(["cbsa_code", "year"])
+    source.raw_file.parent.mkdir(parents=True, exist_ok=True)
+    output.to_csv(source.raw_file, index=False)
+    return existing_status(source)
+
+
 def blocked_status(source: V2Source, message: str) -> V2SourceStatus:
     return V2SourceStatus(
         source_id=source.source_id,
@@ -672,7 +902,7 @@ def blocked_status(source: V2Source, message: str) -> V2SourceStatus:
 def acquire_source(source: V2Source, session: requests.Session, years: list[int]) -> V2SourceStatus:
     if source.raw_file.exists():
         row_count, _, _ = summarize_csv(source.raw_file)
-        if row_count and row_count > 0:
+        if row_count and row_count > 0 and file_covers_years(source.raw_file, years):
             return existing_status(source)
     if source.source_id == "natality_cdc_county":
         return V2SourceStatus(
@@ -699,15 +929,9 @@ def acquire_source(source: V2Source, session: requests.Session, years: list[int]
     if source.source_id == "bls_laus_metro":
         return fetch_bls_laus(source, session, years)
     if source.source_id == "census_bps_cbsa":
-        return blocked_status(
-            source,
-            "Census BPS direct files are currently blocked by the Census file server in this environment (HTTP 403).",
-        )
+        return fetch_bps_cbsa(source, session, years)
     if source.source_id == "bls_qcew_metro":
-        return blocked_status(
-            source,
-            "BLS QCEW acquisition is deferred for now because the first V2 panel does not require it and the direct file path still needs a stable loader.",
-        )
+        return fetch_qcew_metro(source, session, years)
     return blocked_status(source, "No acquisition rule is implemented for this V2 source yet.")
 
 
@@ -735,13 +959,21 @@ def write_status_doc(results: list[V2SourceStatus], output_path: Path) -> None:
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def run_download(manifest_path: Path, output_path: Path, strict: bool = False) -> list[V2SourceStatus]:
+def run_download(
+    manifest_path: Path,
+    output_path: Path,
+    strict: bool = False,
+    years: list[int] | None = None,
+    source_filter: set[str] | None = None,
+) -> list[V2SourceStatus]:
     load_dotenv()
     sources = load_manifest(manifest_path)
-    years = default_years()
+    years = years or default_years()
     results: list[V2SourceStatus] = []
     with build_session() as session:
         for source in sources:
+            if source_filter and source.source_id not in source_filter:
+                continue
             try:
                 result = acquire_source(source, session, years)
             except Exception as exc:  # noqa: BLE001
@@ -782,12 +1014,21 @@ def parse_args() -> argparse.Namespace:
         default=PROJECT_ROOT / "docs" / "v2_data_acquisition_status.md",
     )
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--source", action="append", dest="sources")
+    parser.add_argument("--start-year", type=int, default=DEFAULT_START_YEAR)
+    parser.add_argument("--end-year", type=int, default=DEFAULT_END_YEAR)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    run_download(args.manifest, args.output, strict=args.strict)
+    run_download(
+        args.manifest,
+        args.output,
+        strict=args.strict,
+        years=default_years(args.start_year, args.end_year),
+        source_filter=set(args.sources) if args.sources else None,
+    )
 
 
 if __name__ == "__main__":
