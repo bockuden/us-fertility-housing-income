@@ -15,7 +15,7 @@ Current status summary:
 - Phase E: completed
 - Phase F: completed
 - Phase G: completed
-- Phase H: not started
+- Phase H: completed
 
 ## 1. Goal
 
@@ -466,6 +466,37 @@ Success criterion:
 
 ## Phase H: Interpretation and Reporting
 
+Status:
+
+- completed
+
+Completed how:
+
+- updated `README.md` so the repository now clearly reads as a two-stage project:
+  - `V1` state-year MVP
+  - `V2` metro-year fixed-effects upgrade
+- moved the portfolio framing away from "just a prediction pipeline" and toward a research-engineering narrative about improving identification strategy
+- added a dedicated V2 workflow block to the README so the metro-year stack can be run end-to-end without reading the code first
+- updated the README `Current Status` section to distinguish:
+  - V1 state-year assets
+  - V2 metro-year assets
+- updated the README `Current Results` section so it now explains:
+  - what V1 shows
+  - what V2 adds
+  - why the FE layer is the current headline result
+  - why the event-study layer is exploratory rather than a clean causal claim
+- expanded `reports/final_summary.md` from a narrow MVP note into a full project summary covering:
+  - V1 baseline
+  - V2 methodology upgrade
+  - FE interpretation
+  - event-study conclusion
+  - portfolio framing
+- made the final V2 narrative explicit:
+  - the project is materially stronger than the original state-year MVP
+  - the current best identification layer is the fixed-effects baseline
+  - the current event-study implementation is useful as a design probe, but not yet strong enough to headline the project as a causal study
+- completed the internal V2 execution narrative so the branch now documents the full path from Phase A through Phase H
+
 Tasks:
 
 1. Compare the V1 and V2 narratives.
@@ -503,11 +534,11 @@ Great success:
 
 ## 9. Practical Starting Point
 
-The original Phase A/B starting point has now been completed.
+The original Phase A-H execution path has now been completed on the current branch.
 
 The next operational step is:
 
-1. begin Phase C loaders for the frozen V2 source stack
-2. standardize the county-to-CBSA crosswalk layer
-3. implement county natality collection for metro aggregation
-4. implement metro ACS, FHFA, HUD FMR, BPS, and BLS ingestion paths
+1. either polish the branch for publication and README presentation
+2. or design a true next-step causal layer with a better external shock or policy treatment source
+3. or return to data quality work, especially county-outcome completeness, before making stronger causal claims
+4. keep the current headline anchored on the FE baseline unless the event-study design improves materially

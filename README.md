@@ -1,6 +1,11 @@
 # US Fertility, Housing, and Income Drivers
 
-This project builds a reproducible state-year panel for the United States to study whether fertility differences across states are associated with housing costs, housing structure, income, labour-market conditions, and demographic composition.
+This project builds a reproducible U.S. fertility research pipeline in two stages:
+
+- `V1 / MVP`: a state-year associational baseline
+- `V2`: a metro-year fixed-effects upgrade with a documented exploratory event-study layer
+
+The goal is not just prediction. The project is designed to show how the identification story improves as the geography, feature layer, and econometric strategy become more mature.
 
 ## MVP Question
 
@@ -40,6 +45,8 @@ Before running any V2 scripts, read the `V2 CDC WONDER County CSV` subsection in
 
 ## Reproducible Workflow
 
+### V1 state-year MVP
+
 After completing the manual CDC download and the Census API key setup described in `Data Acquisition`, run:
 
 ```bash
@@ -55,9 +62,24 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pytest -q
 ```
 
+### V2 metro-year upgrade
+
+After preparing the extra county-year CDC export described in `V2 CDC WONDER County CSV`, run:
+
+```bash
+.venv\Scripts\python.exe src/v2_download_data.py
+.venv\Scripts\python.exe src/v2_clean_data.py --source all
+.venv\Scripts\python.exe src/v2_merge_data.py
+.venv\Scripts\python.exe src/v2_features.py
+.venv\Scripts\python.exe src/v2_econometric.py
+.venv\Scripts\python.exe src/v2_event_study.py
+```
+
 ## Current Status
 
-The current local pipeline has been run end-to-end on real raw inputs.
+The current local project contains both the original state-year MVP and the metro-year V2 upgrade.
+
+### V1 status
 
 - `data/processed/us_state_year_panel.csv`: 918 state-year rows, 2007-2024, 50 states + DC.
 - `data/processed/us_state_year_features.csv`: 918 rows, 54 columns.
@@ -68,7 +90,25 @@ The usable modeling window is narrower than the raw natality window because:
 - the current BLS public-API pull is cached at 2010-2019 after rate limiting;
 - the current CDC export is missing `fertility_rate` values for 2021-2024.
 
+### V2 status
+
+- `data/processed/us_cbsa_year_panel_v2.csv`: 4661 metro-year rows, 315 CBSAs, 2010-2024.
+- `data/processed/us_cbsa_year_features_v2.csv`: 4661 rows, 145 columns.
+- current V2 model slices:
+  - `model_ready_v2_core`: 4142 rows
+  - `model_ready_v2_no_acs_fallback`: 3849 rows
+  - `model_ready_v2_full_county_coverage`: 1857 rows
+  - `model_ready_v2_strict`: 1722 rows
+
+The current V2 panel is materially stronger than the MVP, but it still has real data constraints:
+
+- part of the metro outcome layer still inherits partial county coverage from the current manual CDC county export
+- `ACS 1-year` still has the standard `2020` gap, so some rows use explicit `ACS 5-year` fallback values
+- the event-study layer is implemented, but it is currently exploratory rather than strong enough for a headline causal claim
+
 ## Current Results
+
+### V1 state-year MVP
 
 The best current predictive model on the held-out 2018-2019 slice is `lasso_cv`:
 
@@ -95,6 +135,41 @@ Housing affordability pressure also trends upward in the later years of the curr
 
 ![National housing affordability trends](reports/figures/housing_affordability_trends.png)
 
+### V2 metro-year upgrade
+
+V2 is where the project becomes methodologically stronger.
+
+What changed relative to V1:
+
+- geography moved from `state-year` to `CBSA-year`
+- the panel now combines births, rents, home-value burden, house-price growth, permits, unemployment, and wage/employment information
+- the baseline econometric layer now includes `two-way fixed effects` with `CBSA` and `year` fixed effects plus cluster-robust standard errors
+
+Current V2 baseline takeaways:
+
+- the strongest V2 baseline is the fixed-effects layer, not the pooled cross-sectional-style model
+- in the current FE specifications, `permit_rate_per_1000_population` is positive and statistically significant
+- `home_value_to_income_ratio` is negative in the FE layer and remains significant in the lagged FE specifications
+- `rent_to_income_ratio` stays positive in the current FE specifications, but is more specification-sensitive than the permit and home-value burden terms
+
+This means the current V2 results do not support a simplistic story like "housing is just one thing." Instead:
+
+- housing cost pressure and supply intensity appear to carry different signals
+- the sign and strength of rent and home-price burden measures depend on specification choices
+- the FE design is more informative than the V1 associational MVP, but it is still not a final causal design
+
+Current V2 event-study conclusion:
+
+- a provisional shock-screen and event-study runner are implemented
+- the best screened candidate is `rent_burden_surge`
+- on the current data stack, that event-study is not persuasive enough to serve as the project's main identification strategy
+- so the right headline for V2 is: stronger FE evidence, exploratory event-study, still not a causal paper
+
+Practical portfolio framing:
+
+- V1 shows end-to-end data engineering, feature building, baseline ML, and careful non-causal interpretation
+- V2 shows the more serious upgrade: finer geography, richer housing stack, explicit sample diagnostics, FE estimation, clustered SE, and an honest event-study screen that does not overclaim
+
 ## Outputs
 
 Key local outputs:
@@ -104,7 +179,13 @@ Key local outputs:
 - permutation importance: `reports/tables/permutation_importance.csv`
 - housing ablation: `reports/tables/housing_ablation_metrics.csv`
 - coefficient shift table: `reports/tables/income_housing_coefficient_shift.csv`
-- short findings note: `reports/final_summary.md`
+- project findings note: `reports/final_summary.md`
+- V2 merge diagnostics: `reports/tables/v2_merge_diagnostics.csv`
+- V2 model readiness summary: `reports/tables/v2_model_readiness_summary.csv`
+- V2 econometric summary: `reports/tables/v2_econometric_model_summary.csv`
+- V2 key coefficients: `reports/tables/v2_econometric_key_coefficients.csv`
+- V2 shock screen: `reports/tables/v2_shock_screen.csv`
+- V2 event-study summary: `reports/tables/v2_event_study_summary.csv`
 
 ## Limitations
 
@@ -112,6 +193,8 @@ Key local outputs:
 - The current modeling slice is effectively `2010-2019`, not the full raw period.
 - `fertility_rate_lag1` dominates predictive performance, so incremental signal from structural covariates is harder to separate.
 - Housing and income variables are correlated, so coefficient sign and size can move when the specification changes.
+- The current V2 outcome layer still reflects partial county coverage in part of the metro panel.
+- The current V2 event-study layer is exploratory and should not be presented as a clean causal design.
 
 ## Data Acquisition
 

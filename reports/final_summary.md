@@ -1,61 +1,117 @@
 # Final Summary
 
-## Scope
+## Project Arc
 
-This MVP builds a reproducible U.S. state-year panel to study whether fertility rates are associated with housing costs, income, labour-market conditions, and demographic composition.
+This repository now reads as a two-stage research build rather than a single pet-model notebook.
 
-The pipeline currently runs on real local raw inputs from:
+- `V1 / MVP` establishes the reproducible state-year baseline.
+- `V2` upgrades the project to a metro-year panel with richer housing measures, explicit coverage diagnostics, `two-way fixed effects`, clustered standard errors, and a documented exploratory event-study screen.
 
-- CDC WONDER natality export
-- Census ACS API
-- BEA SAINC.zip
-- BLS public API
+That progression is the main portfolio value of the project.
 
-## Current Coverage
+## V1 Summary
 
-- Full panel file: `data/processed/us_state_year_panel.csv`
-- Rows: 918
-- Geography: 50 states + DC
-- Raw natality span: 2007-2024
-- Current model-ready span: 2010-2019
+The MVP builds a U.S. `state-year` panel and asks whether fertility is associated with housing costs, income, labour-market conditions, and demographic composition.
 
-The model-ready window is narrower because the current BLS pull stops at 2019 after public-API rate limiting, and the current CDC export has missing `fertility_rate` values for 2021-2024.
+Current MVP facts:
 
-## Modeling Result
+- panel: `918` rows
+- geography: `50 states + DC`
+- raw natality span: `2007-2024`
+- current model-ready window: effectively `2010-2019`
 
-The current holdout evaluation uses train years `2010-2017` and test years `2018-2019`.
+Best current predictive model on the held-out `2018-2019` slice:
 
-Best current predictive model:
+- model: `lasso_cv`
+- `MAE = 0.834`
+- `RMSE = 1.091`
+- `R2 = 0.962`
 
-- Model: `lasso_cv`
-- MAE: `0.834`
-- RMSE: `1.091`
-- R2: `0.962`
+Interpretation:
 
-This outperforms the simple baselines on the current holdout slice.
+- `fertility_rate_lag1` dominates predictive performance
+- the current housing block is more useful for interpretation than for predictive lift
+- housing and income variables share overlapping signal, so coefficient movement across specifications is expected
 
-## Interpretation Result
+## V2 Summary
 
-The strongest feature by permutation importance is `fertility_rate_lag1`. In the current setup, it contributes much more than any single housing or income variable.
+V2 is the serious methodological upgrade.
 
-Housing ablation results are currently conservative:
+What changes in V2:
 
-- Best model with housing variables: `lasso_cv`, `RMSE = 1.091`
-- Best model without housing variables: `ridge_cv`, `RMSE = 1.039`
+- geography moves to `CBSA-year`
+- the panel adds `FHFA HPI`, `HUD FMR`, `Census BPS`, and `BLS QCEW`
+- the feature layer expands to a richer affordability and housing-supply block
+- the econometric baseline moves to `pooled OLS + two-way fixed effects + clustered SE`
 
-So the current housing block does not yet improve out-of-sample predictive accuracy in this specification.
+Current V2 facts:
 
-At the same time, adding housing-affordability variables materially changes the `median_household_income` coefficient in linear models. That suggests the income and housing blocks are sharing overlapping signal, which is useful for interpretation but not evidence of causality.
+- merged metro-year panel: `4661` rows
+- geography: `315` CBSAs
+- years: `2010-2024`
+- feature table: `145` columns
 
-## Practical Takeaway
+Current V2 modeling slices:
 
-At this stage, the project supports a careful statement like this:
+- `model_ready_v2_core = 4142`
+- `model_ready_v2_no_acs_fallback = 3849`
+- `model_ready_v2_full_county_coverage = 1857`
+- `model_ready_v2_strict = 1722`
 
-Fertility differences across U.S. states are highly persistent over time, and the current housing and income variables appear more useful for contextual interpretation than for adding predictive lift beyond lagged fertility and fixed state structure.
+## V2 Econometric Takeaway
 
-## Limitations
+The current headline result is the FE layer, not the event-study layer.
 
-- This is an associational MVP, not a causal identification strategy.
-- The current modeling horizon is limited by source coverage.
-- Housing and income measures are correlated, so coefficient movement across specifications should be expected.
-- CDC WONDER still requires a manual export step for the natality CSV.
+Current FE signal:
+
+- `permit_rate_per_1000_population` is positive and statistically significant in the current FE specifications
+- `home_value_to_income_ratio` is negative and becomes significant in the lagged FE specifications
+- `rent_to_income_ratio` stays positive in the current FE specifications, but is more specification-sensitive than the permit and home-value burden terms
+
+This means the current V2 results do not support a one-line story such as "housing is simply more important than income."
+
+The more honest reading is:
+
+- housing cost pressure and housing supply are not behaving like one interchangeable block
+- finer geography plus fixed effects reveals more structure than the state-year MVP
+- the V2 design is clearly stronger than V1, but it is still not a final causal design
+
+## Event-Study Takeaway
+
+The repository now includes a real shock-screen and provisional event-study layer.
+
+Best current screened candidate:
+
+- `rent_burden_surge`
+
+But the current event-study should not be used as the headline claim:
+
+- pre-period coefficients are not statistically alarming, but they are too similar in scale to the post-period coefficients
+- post-period coefficients are also weak and not statistically significant in the current common-event setup
+
+So the correct interpretation is:
+
+- the event-study layer is implemented and useful as a design probe
+- the project should still be anchored on the fixed-effects baseline, not on a causal-shock claim
+
+## Portfolio Framing
+
+What makes the project portfolio-grade now is not a magical final coefficient.
+
+It is the full arc:
+
+- real public-data ingestion with manual and API source coordination
+- documented raw contracts and acquisition manifests
+- cleaned intermediate layers and merge diagnostics
+- a metro-year feature build with explicit sample flags
+- FE estimation with clustered standard errors
+- an event-study screen that is honest enough to say "not yet convincing"
+
+That reads much more like a serious research-engineering project than a one-off ML pet project.
+
+## Remaining Limits
+
+- the current V2 outcome layer still inherits partial county coverage for part of the metro panel
+- `ACS 1-year` has the standard `2020` gap, so some rows use explicit `ACS 5-year` fallback
+- the current event-study layer is exploratory, not a clean causal design
+- a stronger causal jump would likely require a more explicit external shock or a different public-policy treatment design
