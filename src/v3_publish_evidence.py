@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TABLES_DIR = PROJECT_ROOT / "reports" / "tables"
 DEFAULT_OUTPUT = PROJECT_ROOT / "reports" / "published" / "v3"
 FORBIDDEN_COLUMNS = {"person_id", "ssuid", "pnum", "eresidenceid", "household_id", "person_month_id"}
+TEXT_HASH_SUFFIXES = {".csv", ".json", ".md"}
 
 PUBLISHED_TABLES = {
     "v3_panel_summary.csv": TABLES_DIR / "v3_panel_summary.csv",
@@ -31,6 +32,8 @@ def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            if path.suffix.lower() in TEXT_HASH_SUFFIXES:
+                chunk = chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
             digest.update(chunk)
     return digest.hexdigest()
 

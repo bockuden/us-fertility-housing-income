@@ -49,3 +49,12 @@ def test_validate_aggregate_table_rejects_person_identifiers(tmp_path):
 
     with pytest.raises(ValueError, match="identifiers"):
         publisher.validate_aggregate_table(path)
+
+
+def test_sha256_normalizes_text_line_endings(tmp_path):
+    windows_text = tmp_path / "windows.csv"
+    unix_text = tmp_path / "unix.csv"
+    windows_text.write_bytes(b"column\r\nvalue\r\n")
+    unix_text.write_bytes(b"column\nvalue\n")
+
+    assert publisher.sha256(windows_text) == publisher.sha256(unix_text)
