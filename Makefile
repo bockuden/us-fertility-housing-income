@@ -10,27 +10,28 @@ help:
 
 setup:
 	$(PYTHON) -m pip install -r requirements.txt
+	$(PYTHON) -m pip install -e .
 
 v3-download:
-	$(PYTHON) src/v3_download_data.py
+	$(PYTHON) -m fertility_housing data status --study v3
 
 v3-clean:
-	$(PYTHON) src/v3_clean_data.py
+	$(PYTHON) -m fertility_housing run --study v3 --steps clean
 
 v3-panel: v3-clean
-	$(PYTHON) src/v3_panel.py
+	$(PYTHON) -m fertility_housing run --study v3 --steps panel
 
 v3-econometric: v3-panel
-	$(PYTHON) src/v3_econometric.py
+	$(PYTHON) -m fertility_housing run --study v3 --steps econometric
 
 v3-event-study: v3-panel
-	$(PYTHON) -m src.v3_event_study
+	$(PYTHON) -m fertility_housing run --study v3 --steps event-study
 
 report: v3-econometric v3-event-study
-	$(PYTHON) src/v3_publish_evidence.py
+	$(PYTHON) -m fertility_housing report --study v3
 
 verify-report:
-	$(PYTHON) src/v3_publish_evidence.py --verify
+	$(PYTHON) -m fertility_housing report --study v3 --verify
 
 test:
 	$(PYTHON) -m pytest -q

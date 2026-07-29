@@ -24,6 +24,16 @@ dev = [
     "ruff>=0.5",
 ]
 
+[project.scripts]
+fertility-housing = "fertility_housing.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["fertility_housing*", "src*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

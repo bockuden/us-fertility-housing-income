@@ -28,4 +28,4 @@ def test_makefile_builds_and_verifies_the_v3_evidence_package():
     makefile = (PROJECT_ROOT / "Makefile").read_text(encoding="utf-8")
     assert "Report generation will be added" not in makefile
     assert "report: v3-econometric v3-event-study" in makefile
-    assert "src/v3_publish_evidence.py --verify" in makefile
+    assert "-m fertility_housing report --study v3 --verify" in makefile

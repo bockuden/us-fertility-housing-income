@@ -43,15 +43,12 @@ Use Python 3.13 and follow the complete [running guide](docs/running.md). The sh
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -e .
 # Download the public SIPP primary ZIP manually into data/raw/ first.
-.\.venv\Scripts\python.exe src/v3_clean_data.py
-.\.venv\Scripts\python.exe src/v3_panel.py
-.\.venv\Scripts\python.exe src/v3_econometric.py
-.\.venv\Scripts\python.exe -m src.v3_event_study
-.\.venv\Scripts\python.exe src/v3_publish_evidence.py
+.\.venv\Scripts\python.exe -m fertility_housing run --study v3
 ```
 
-Run `make report` to rebuild the same V3 evidence package after the local SIPP input has been prepared.
+Run `make report` to rebuild the same V3 evidence package after the local SIPP input has been prepared. The earlier `src/v3_*.py` scripts remain supported as direct compatibility wrappers.
 
 ## Documentation
 

@@ -38,6 +38,7 @@ def test_publish_evidence_exports_only_aggregate_outputs(tmp_path, monkeypatch):
     assert (tmp_path / "published" / "v3_pooled_model_fit.png").exists()
     assert any(item["path"] == "v3_pooled_model_summary.csv" for item in manifest["files"])
     assert manifest["files"][0]["columns"] > 0
+    assert manifest["command"] == "python src/v3_publish_evidence.py"
     assert set(pd.read_csv(tmp_path / "published" / "v3_pooled_model_summary.csv")["model_type"]) == {"pooled_ols"}
     publisher.verify_manifest(tmp_path / "published")
 

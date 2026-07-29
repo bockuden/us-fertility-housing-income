@@ -1,0 +1,16 @@
+[study]
+id = "v3"
+title = "SIPP household-panel descriptive evidence"
+
+[paths]
+source_manifest = "data/reference/v3_data_sources_manifest.csv"
+raw_sipp = "data/raw/sipp_2024_primary_puf.zip"
+column_map = "docs/v3_sipp_column_map.csv"
+cleaned_panel = "data/interim/sipp_2024_person_month_clean.csv"
+processed_panel = "data/processed/us_sipp_person_month_panel_v3.csv"
+tables_dir = "reports/tables"
+published_dir = "reports/published/v3"
+acquisition_status_doc = "docs/v3_data_acquisition_status.md"
+acquisition_status_csv = "data/reference/v3_data_acquisition_status.csv"
+econometric_notes = "docs/v3_phase_d_baseline.md"
+event_study_notes = "docs/v3_phase_e_event_study.md"

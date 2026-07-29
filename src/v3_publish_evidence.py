@@ -90,7 +90,11 @@ def plot_pooled_fit(summary: pd.DataFrame, output_path: Path) -> None:
     plt.close(fig)
 
 
-def publish_evidence(output_dir: Path = DEFAULT_OUTPUT) -> dict[str, object]:
+def publish_evidence(
+    output_dir: Path = DEFAULT_OUTPUT,
+    *,
+    command: str = "python src/v3_publish_evidence.py",
+) -> dict[str, object]:
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_files: list[dict[str, object]] = []
     loaded: dict[str, pd.DataFrame] = {}
@@ -126,7 +130,7 @@ def publish_evidence(output_dir: Path = DEFAULT_OUTPUT) -> dict[str, object]:
         "publication_type": "aggregate_descriptive_evidence",
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "git_commit": git_commit(),
-        "command": "python src/v3_publish_evidence.py",
+        "command": command,
         "privacy": "No person-level SIPP records or identifiers are included.",
         "identification": "TWFE and event-study are not estimable with the public SIPP birth-year outcome.",
         "files": manifest_files,

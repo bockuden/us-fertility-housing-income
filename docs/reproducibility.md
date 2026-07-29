@@ -6,6 +6,7 @@ automatically applies the exact pins in `constraints-py313.txt`.
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -e .
 ```
 
 Verify the environment before running a pipeline:
@@ -21,3 +22,6 @@ Verify the environment before running a pipeline:
 dependency, update the declaration and compatibility requirements together,
 regenerate or review the Python 3.13 constraints, then run the dependency
 consistency tests and the full verification commands above.
+
+The editable installation exposes the `fertility-housing` console command and
+keeps it aligned with the checked-out active V3 pipeline.
