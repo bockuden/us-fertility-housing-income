@@ -1,9 +1,9 @@
 {
   "study": "v3_sipp_household_fertility",
   "publication_type": "aggregate_descriptive_evidence",
-  "generated_at_utc": "2026-07-29T09:26:55.098036+00:00",
-  "git_commit": "5f695a385558df9b218290b735901d1f3358022a",
-  "command": "python src/v3_publish_evidence.py",
+  "generated_at_utc": "2026-07-29T10:03:01.371146+00:00",
+  "git_commit": "211cd1cefa06b316bf5f9b41eaa9982265b5f236",
+  "command": "python -m fertility_housing report --study v3",
   "privacy": "No person-level SIPP records or identifiers are included.",
   "identification": "TWFE and event-study are not estimable with the public SIPP birth-year outcome.",
   "files": [
