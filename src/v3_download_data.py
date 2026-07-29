@@ -24,8 +24,28 @@ class V3Source:
     description: str
 
 
-def load_manifest(path: Path) -> list[V3Source]:
-    with path.open(newline="", encoding="utf-8") as handle:
+def resolve_raw_file(raw_file: str, base_dir: Path) -> Path:
+    """Resolve manifest paths without depending on this module's checkout."""
+    raw_path = Path(raw_file)
+    if raw_path.is_absolute():
+        return raw_path.resolve()
+    return (base_dir / raw_path).resolve()
+
+
+def display_path(path: Path, base_dir: Path | None = None) -> str:
+    """Return a relative status path when it belongs to the requested base."""
+    if base_dir is not None:
+        try:
+            return path.relative_to(base_dir.resolve()).as_posix()
+        except ValueError:
+            pass
+    return path.as_posix()
+
+
+def load_manifest(path: Path, *, base_dir: Path | None = None) -> list[V3Source]:
+    manifest_path = path.resolve()
+    resolved_base_dir = (base_dir or manifest_path.parent).resolve()
+    with manifest_path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         required = {"source_id", "raw_file", "access", "url", "role", "granularity", "priority", "description"}
         missing = required - set(reader.fieldnames or [])
@@ -34,7 +54,7 @@ def load_manifest(path: Path) -> list[V3Source]:
         return [
             V3Source(
                 source_id=row["source_id"].strip(),
-                raw_file=PROJECT_ROOT / row["raw_file"].strip(),
+                raw_file=resolve_raw_file(row["raw_file"].strip(), resolved_base_dir),
                 access=row["access"].strip().lower(),
                 url=row["url"].strip(),
                 role=row["role"].strip(),
@@ -46,14 +66,14 @@ def load_manifest(path: Path) -> list[V3Source]:
         ]
 
 
-def build_status_frame(sources: list[V3Source]) -> pd.DataFrame:
+def build_status_frame(sources: list[V3Source], *, base_dir: Path | None = None) -> pd.DataFrame:
     rows = []
     for source in sources:
         exists = source.raw_file.exists()
         rows.append(
             {
                 "source_id": source.source_id,
-                "raw_file": source.raw_file.relative_to(PROJECT_ROOT).as_posix(),
+                "raw_file": display_path(source.raw_file, base_dir),
                 "access": source.access,
                 "priority": source.priority,
                 "granularity": source.granularity,
@@ -85,6 +105,12 @@ def write_status_doc(status_frame: pd.DataFrame, output_path: Path) -> None:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=PROJECT_ROOT / "data" / "reference" / "v3_data_sources_manifest.csv")
+    parser.add_argument(
+        "--base-dir",
+        type=Path,
+        default=PROJECT_ROOT,
+        help="Base directory for relative raw_file paths in the manifest.",
+    )
     parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "docs" / "v3_data_acquisition_status.md")
     parser.add_argument("--csv-output", type=Path, default=PROJECT_ROOT / "data" / "reference" / "v3_data_acquisition_status.csv")
     return parser.parse_args()
@@ -92,8 +118,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    sources = load_manifest(args.manifest)
-    status_frame = build_status_frame(sources)
+    sources = load_manifest(args.manifest, base_dir=args.base_dir)
+    status_frame = build_status_frame(sources, base_dir=args.base_dir)
     write_status_doc(status_frame, args.output)
     args.csv_output.parent.mkdir(parents=True, exist_ok=True)
     status_frame.to_csv(args.csv_output, index=False)
