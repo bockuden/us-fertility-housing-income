@@ -1,0 +1,2 @@
+outcome,observed_rows,observed_people,outcome_events,people_with_within_person_outcome_variation,twfe_status,twfe_reason
+birth_next_period,61248,5656,880,0,not_estimable,Outcome has zero within-person variation after the analytic sample filters.

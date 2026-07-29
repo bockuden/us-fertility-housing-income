@@ -306,18 +306,14 @@ def choose_candidate(screen: pd.DataFrame) -> str:
 
 def write_notes(output_path: Path, selected_summary: pd.DataFrame, screen: pd.DataFrame) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    selected = selected_summary.iloc[0]
     lines = [
         "# V3 Phase E Event-Study / Transition Layer",
         "",
-        "This note records the first exploratory event-study pass on the SIPP panel.",
+        "This note records the event-study feasibility check on the SIPP panel.",
         "",
         "## Design choice",
         "",
-        f"- selected candidate: `{selected['candidate_name']}`",
-        f"- event definition: `{selected['event_description']}`",
-        "- estimation: two-way fixed effects with person and month-year demeaning",
-        "- standard errors: clustered by person",
+        "- result: not estimable with the public SIPP birth-timing fields",
         "- outcome: `birth_next_period`",
         "",
         "## Candidate screen",
@@ -333,8 +329,7 @@ def write_notes(output_path: Path, selected_summary: pd.DataFrame, screen: pd.Da
             "",
             "## Interpretation",
             "",
-            "The mover-based layer is useful as an exploratory transition analysis, but it is not yet a clean causal design.",
-            "It should be presented as a stronger timing check than the earlier area-level work, not as a final proof.",
+        "The public file releases child birth year rather than month. The derived monthly outcome is constant within each person, so a person fixed-effects event study has no identifying variation.",
         ]
     )
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -350,6 +345,39 @@ def run_v3_event_study(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     raw = load_panel(input_path)
     analysis = build_analysis_frame(raw)
+
+    outcome_variation = analysis.groupby(UNIT_COLUMN)[OUTCOME_COLUMN].nunique(dropna=True)
+    if not outcome_variation.gt(1).any():
+        screen = pd.DataFrame([{
+            "candidate_name": "not_estimable",
+            "event_source": "public_sipp_birth_timing",
+            "event_description": "Public SIPP releases child birth year, not birth month.",
+            "treated_people": 0,
+            "control_people": 0,
+            "rows": int(len(analysis)),
+            "treated_rows": 0,
+            "control_rows": 0,
+            "first_event_dates": 0,
+            "pre_abs_mean": None,
+            "post_abs_mean": None,
+            "pre_min_p_value": None,
+            "post_min_p_value": None,
+            "post_mean_coef": None,
+            "r2": None,
+            "estimation_status": "not_estimable",
+            "reason": "Outcome has zero within-person variation after the analytic sample filters.",
+        }])
+        summary = screen.assign(selected_candidate="not_estimable", selection_reason="No valid fixed-effects event-study design with this outcome.")
+        empty_coefficients = pd.DataFrame(columns=["candidate_name", "term", "event_time", "coef", "std_err", "t_value", "p_value", "ci_low", "ci_high", "is_pre_period", "is_post_period"])
+        screen_path.parent.mkdir(parents=True, exist_ok=True)
+        screen.to_csv(screen_path, index=False)
+        summary.to_csv(summary_path, index=False)
+        empty_coefficients.to_csv(coefficients_path, index=False)
+        pd.DataFrame(columns=["candidate_name"]).to_csv(sample_path, index=False)
+        if notes_path is not None:
+            write_notes(notes_path, summary, screen)
+        print(f"wrote V3 event-study feasibility outputs: {screen_path}")
+        return screen, summary
 
     screen_rows: list[dict[str, object]] = []
     coeff_tables: list[pd.DataFrame] = []

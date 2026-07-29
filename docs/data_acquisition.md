@@ -1,23 +1,26 @@
 # Data Acquisition
 
-Raw data files are not committed to git. This file summarizes the latest local acquisition attempt.
+Raw, interim, and processed datasets are deliberately ignored by Git. The active reproducible path is V3; V1 and V2 are historical/deferred and do not need to be downloaded to use the published package.
 
-Last acquisition run date: 2026-07-07
+## V3: Public SIPP Primary PUF
 
-Environment variables:
+1. Open the official [2024 SIPP release page](https://www.census.gov/programs-surveys/sipp/data/datasets/2024-data/2024.html).
+2. Download the **primary public-use ZIP**.
+3. Save it as `data/raw/sipp_2024_primary_puf.zip`.
+4. Run the V3 commands in [running.md](running.md).
 
-- `CENSUS_API_KEY` is required for ACS downloads.
-- `BLS_API_KEY` is optional for BLS and can raise rate limits if present.
+The current V3 code uses the primary ZIP only. The Census data dictionary, replicate weights, and longitudinal weights are useful future materials but are not required by the current pipeline.
 
-| Source ID | Access | Raw file | Status | Years | Rows | Notes | URL |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `natality_cdc` | manual_wonder | `data/raw/cdc_natality_state_year.csv` | `present_manual` | - | 1003 | Manual CDC WONDER export already present locally. | https://wonder.cdc.gov/natality-current.html |
-| `acs_profile` | api | `data/raw/acs_state_profile.csv` | `downloaded` | 2010-2024 | 765 | Downloaded ACS state-year panel via Census ACS 5-year API. | https://api.census.gov/data.html |
-| `bea_income` | api_download | `data/raw/bea_personal_income_state.csv` | `downloaded` | 2010-2024 | 765 | Downloaded BEA SAINC.zip and reshaped LineCode 30 into state-year format. | https://apps.bea.gov/regional/zip/SAINC.zip |
-| `bls_laus` | api_download | `data/raw/bls_laus_state.csv` | `cached_after_rate_limit` | 2010-2019 | 510 | BLS API daily threshold was reached; using the existing local raw file. Add BLS_API_KEY or rerun later to refresh/extend coverage. | https://api.bls.gov/publicAPI/v2/timeseries/data/ |
+Important limitation: the public SIPP fertility history releases a child's year of birth, not month. No additional public SIPP companion file fixes that monthly-timing limitation. See the [2024 SIPP User Guide](https://www2.census.gov/programs-surveys/sipp/tech-documentation/methodology/2024_SIPP_Users_Guide.pdf) and the [data dictionary page](https://www.census.gov/programs-surveys/sipp/tech-documentation/data-dictionaries/data-dictionaries-2024.html).
 
-Manual note for CDC WONDER:
+## V1 And V2: Historical Inputs
 
-- Export the natality state-year query as CSV into `data/raw/cdc_natality_state_year.csv` and rerun `make download`.
+V1 and V2 remain in the source tree as prior research stages, but their output tables are not the active evidence package. Do not treat their old raw-data instructions as a required setup for V3.
 
-Machine-readable provenance is stored locally in `data/raw/source_provenance.json`.
+If revisiting them, their former inputs were:
+
+- V1: manual CDC WONDER state-year natality CSV at `data/raw/cdc_natality_state_year.csv` and `CENSUS_API_KEY` in `.env`.
+- V2: an additional manual CDC WONDER county-year natality CSV at `data/raw/cdc_natality_county_year.csv`; CDC WONDER defaults to its latest year unless every target year is explicitly selected.
+- V2 BPS files may be unavailable from some countries or networks. This is a source-access constraint, not a pipeline requirement for V3.
+
+The legacy implementation details are preserved in `docs/v2_data_acquisition.md` and the source scripts.

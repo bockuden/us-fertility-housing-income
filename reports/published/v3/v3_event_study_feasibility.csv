@@ -1,0 +1,2 @@
+candidate_name,event_source,event_description,treated_people,control_people,rows,treated_rows,control_rows,first_event_dates,pre_abs_mean,post_abs_mean,pre_min_p_value,post_min_p_value,post_mean_coef,r2,estimation_status,reason,selected_candidate,selection_reason
+not_estimable,public_sipp_birth_timing,"Public SIPP releases child birth year, not birth month.",0,0,135864,0,0,0,,,,,,,not_estimable,Outcome has zero within-person variation after the analytic sample filters.,not_estimable,No valid fixed-effects event-study design with this outcome.

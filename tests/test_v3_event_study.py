@@ -63,3 +63,17 @@ def test_run_v3_event_study_creates_outputs(tmp_path):
     assert (reports / "v3_event_study_coefficients.csv").exists()
     assert (reports / "v3_event_study_sample.csv").exists()
     assert (reports / "v3_phase_e_event_study.md").exists()
+
+
+def test_run_v3_event_study_marks_constant_person_outcome_not_estimable(tmp_path):
+    processed = tmp_path / "processed"
+    reports = tmp_path / "reports"
+    processed.mkdir()
+    frame = _build_test_panel()
+    frame["birth_next_period"] = frame["person_id"].eq("p1").astype(int)
+    frame.to_csv(processed / "panel.csv", index=False)
+
+    screen, summary = run_v3_event_study(processed / "panel.csv", reports / "screen.csv", reports / "summary.csv", reports / "coefficients.csv", reports / "sample.csv")
+
+    assert screen.loc[0, "estimation_status"] == "not_estimable"
+    assert summary.loc[0, "selected_candidate"] == "not_estimable"

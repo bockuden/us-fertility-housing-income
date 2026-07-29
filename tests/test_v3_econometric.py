@@ -62,3 +62,22 @@ def test_run_v3_econometric_creates_outputs(tmp_path):
     assert (reports / "v3_econometric_all_coefficients.csv").exists()
     assert (reports / "v3_econometric_sample_summary.csv").exists()
     assert (reports / "v3_phase_d_baseline.md").exists()
+
+
+def test_run_v3_econometric_skips_twfe_without_within_person_outcome_variation(tmp_path):
+    processed = tmp_path / "processed"
+    reports = tmp_path / "reports"
+    processed.mkdir()
+    frame = pd.DataFrame(
+        [
+            {"person_id": person, "year": 2024, "month": month, "time_key": f"2024-{month:02d}", "sample_ready_v3_core": 1, "sex": 2, "age": 30, "income": 3000, "birth_history": 1, "birth_next_period": int(person == "p1"), "tdebt_rent": 800, "thinc_rent": 2500, "thval_rent": 100000, "teq_rent": 30000, "etenure": 1, "race": 1, "ethnicity": 1, "education": 40}
+            for person in ("p1", "p2") for month in (1, 2, 3)
+        ]
+    )
+    frame.to_csv(processed / "panel.csv", index=False)
+
+    summary, _ = run_v3_econometric(processed / "panel.csv", reports / "summary.csv", reports / "key.csv", reports / "all.csv", reports / "sample.csv", reports / "identification.csv")
+
+    diagnostics = pd.read_csv(reports / "identification.csv")
+    assert set(summary["model_type"]) == {"pooled_ols"}
+    assert diagnostics.loc[0, "twfe_status"] == "not_estimable"

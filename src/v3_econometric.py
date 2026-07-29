@@ -16,6 +16,7 @@ DEFAULT_SUMMARY = PROJECT_ROOT / "reports" / "tables" / "v3_econometric_model_su
 DEFAULT_KEY_COEFS = PROJECT_ROOT / "reports" / "tables" / "v3_econometric_key_coefficients.csv"
 DEFAULT_ALL_COEFS = PROJECT_ROOT / "reports" / "tables" / "v3_econometric_all_coefficients.csv"
 DEFAULT_SAMPLE_SUMMARY = PROJECT_ROOT / "reports" / "tables" / "v3_econometric_sample_summary.csv"
+DEFAULT_IDENTIFICATION = PROJECT_ROOT / "reports" / "tables" / "v3_identification_diagnostics.csv"
 DEFAULT_NOTES = PROJECT_ROOT / "docs" / "v3_phase_d_baseline.md"
 
 KEY_TERMS = {
@@ -156,6 +157,27 @@ def build_sample_summary(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def build_identification_diagnostics(frame: pd.DataFrame) -> pd.DataFrame:
+    """Record whether the outcome can support a within-person estimator."""
+    outcome = pd.to_numeric(frame["birth_next_period"], errors="coerce")
+    observed = frame.assign(_outcome=outcome).dropna(subset=["_outcome"])
+    by_person = observed.groupby(UNIT_COLUMN, dropna=False)["_outcome"].nunique()
+    people_with_variation = int(by_person.gt(1).sum())
+    return pd.DataFrame(
+        [
+            {
+                "outcome": "birth_next_period",
+                "observed_rows": int(len(observed)),
+                "observed_people": int(observed[UNIT_COLUMN].nunique()),
+                "outcome_events": int(observed["_outcome"].sum()),
+                "people_with_within_person_outcome_variation": people_with_variation,
+                "twfe_status": "estimable" if people_with_variation else "not_estimable",
+                "twfe_reason": "" if people_with_variation else "Outcome has zero within-person variation after the analytic sample filters.",
+            }
+        ]
+    )
+
+
 def build_design(frame: pd.DataFrame, include_housing: bool, pooled: bool) -> tuple[pd.Series, pd.DataFrame]:
     numeric_cols = ["age", "age_sq", "log1p_income", "birth_history"]
     if include_housing:
@@ -256,14 +278,15 @@ def extract_coefficients(result, spec_id: str, model_type: str, include_housing:
     return all_rows, key_rows
 
 
-def build_specs(frame: pd.DataFrame) -> list[tuple[str, str, bool, object, pd.DataFrame, pd.Series]]:
+def build_specs(frame: pd.DataFrame, twfe_estimable: bool) -> list[tuple[str, str, bool, object, pd.DataFrame, pd.Series]]:
     specs = []
-    for model_type, include_housing in (
+    model_specs = [
         ("pooled_ols", True),
         ("pooled_ols", False),
-        ("twfe", True),
-        ("twfe", False),
-    ):
+    ]
+    if twfe_estimable:
+        model_specs.extend([("twfe", True), ("twfe", False)])
+    for model_type, include_housing in model_specs:
         y, X = build_design(frame, include_housing=include_housing, pooled=(model_type == "pooled_ols"))
         aligned = frame.loc[y.index].copy()
         if model_type == "pooled_ols":
@@ -275,7 +298,7 @@ def build_specs(frame: pd.DataFrame) -> list[tuple[str, str, bool, object, pd.Da
     return specs
 
 
-def write_notes(output_path: Path, summary: pd.DataFrame) -> None:
+def write_notes(output_path: Path, summary: pd.DataFrame, diagnostics: pd.DataFrame) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     best_twfe = summary.loc[summary["model_type"].eq("twfe") & summary["include_housing"].eq(1)].sort_values("rsquared", ascending=False).head(1)
     best_pooled = summary.loc[summary["model_type"].eq("pooled_ols") & summary["include_housing"].eq(1)].sort_values("rsquared", ascending=False).head(1)
@@ -289,7 +312,7 @@ def write_notes(output_path: Path, summary: pd.DataFrame) -> None:
         "- outcome: `birth_next_period`",
         "- analytic sample: female respondents age 18-44 when available in the panel",
         "- pooled model: OLS with time fixed effects",
-        "- FE model: two-way within transformation over person and month-year",
+        "- planned FE model: two-way within transformation over person and month-year",
         "- standard errors: clustered by person",
         "",
         "## Housing proxies",
@@ -306,11 +329,13 @@ def write_notes(output_path: Path, summary: pd.DataFrame) -> None:
     if not best_twfe.empty:
         row = best_twfe.iloc[0]
         lines.append(f"- best FE spec: `{row['spec_id']}` with R2 = {row['rsquared']:.3f}")
+    else:
+        lines.append("- FE specification: not estimable because the public SIPP outcome has no within-person variation in this sample")
     lines.extend([
         "",
         "## Interpretation guardrail",
         "",
-        "These are still baseline associational models, but they move the project closer to a within-household design than the earlier area-level stack.",
+        "The published pooled estimates are associational only. The public SIPP file releases child birth year, not month, so the derived monthly outcome cannot identify person fixed effects here.",
     ])
     output_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -321,17 +346,20 @@ def run_v3_econometric(
     key_coefficients_path: Path,
     all_coefficients_path: Path,
     sample_summary_path: Path,
+    identification_path: Path | None = None,
     notes_path: Path | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     raw = load_panel(input_path)
     analysis = build_analysis_frame(raw)
     sample_summary = build_sample_summary(analysis)
+    diagnostics = build_identification_diagnostics(analysis)
+    twfe_estimable = diagnostics.loc[0, "twfe_status"] == "estimable"
 
     spec_rows: list[dict[str, object]] = []
     key_rows: list[dict[str, object]] = []
     all_rows: list[dict[str, object]] = []
 
-    for spec_id, model_type, include_housing, result, frame_used, _ in build_specs(analysis):
+    for spec_id, model_type, include_housing, result, frame_used, _ in build_specs(analysis, twfe_estimable=twfe_estimable):
         spec_rows.append(
             summarize_spec(
                 result=result,
@@ -354,13 +382,17 @@ def run_v3_econometric(
     key_coefficients_path.parent.mkdir(parents=True, exist_ok=True)
     all_coefficients_path.parent.mkdir(parents=True, exist_ok=True)
     sample_summary_path.parent.mkdir(parents=True, exist_ok=True)
+    if identification_path is not None:
+        identification_path.parent.mkdir(parents=True, exist_ok=True)
 
     summary.to_csv(summary_path, index=False)
     key_coefficients.to_csv(key_coefficients_path, index=False)
     all_coefficients.to_csv(all_coefficients_path, index=False)
     sample_summary.to_csv(sample_summary_path, index=False)
+    if identification_path is not None:
+        diagnostics.to_csv(identification_path, index=False)
     if notes_path is not None:
-        write_notes(notes_path, summary)
+        write_notes(notes_path, summary, diagnostics)
 
     print(f"wrote V3 econometric outputs: {summary_path}")
     return summary, key_coefficients
@@ -373,6 +405,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--key-coefficients", type=Path, default=DEFAULT_KEY_COEFS)
     parser.add_argument("--all-coefficients", type=Path, default=DEFAULT_ALL_COEFS)
     parser.add_argument("--sample-summary", type=Path, default=DEFAULT_SAMPLE_SUMMARY)
+    parser.add_argument("--identification", type=Path, default=DEFAULT_IDENTIFICATION)
     parser.add_argument("--notes", type=Path, default=DEFAULT_NOTES)
     return parser.parse_args()
 
@@ -385,6 +418,7 @@ def main() -> None:
         key_coefficients_path=args.key_coefficients,
         all_coefficients_path=args.all_coefficients,
         sample_summary_path=args.sample_summary,
+        identification_path=args.identification,
         notes_path=args.notes,
     )
 
