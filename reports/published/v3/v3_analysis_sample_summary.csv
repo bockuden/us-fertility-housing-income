@@ -1,0 +1,2 @@
+sample_name,rows,unique_people,unique_periods,min_year,max_year,birth_event_rate,age_min,age_max
+analysis_sample,61248,5656,44,2021,2024,0.014367816091954,18.0,44.0

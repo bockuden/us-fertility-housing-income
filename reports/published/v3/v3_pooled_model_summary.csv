@@ -1,0 +1,3 @@
+spec_id,model_type,include_housing,formula_note,rows,unique_people,unique_periods,min_year,max_year,outcome_mean,rsquared,rsquared_adj,cluster_count
+pooled_ols_no_housing,pooled_ols,0,pooled OLS with time dummies,61248,5656,44,2021,2024,0.014367816091954,0.042070019406604,0.0410052874122864,5656
+pooled_ols_full,pooled_ols,1,pooled OLS with time dummies,60533,5503,44,2021,2024,0.014537524986371,0.0422317019539516,0.0411228438139095,5503

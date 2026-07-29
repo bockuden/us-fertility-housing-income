@@ -7,7 +7,7 @@ This note records the first baseline econometric pass on the cleaned SIPP panel.
 - outcome: `birth_next_period`
 - analytic sample: female respondents age 18-44 when available in the panel
 - pooled model: OLS with time fixed effects
-- FE model: two-way within transformation over person and month-year
+- planned FE model: two-way within transformation over person and month-year
 - standard errors: clustered by person
 
 ## Housing proxies
@@ -17,9 +17,9 @@ This note records the first baseline econometric pass on the cleaned SIPP panel.
 
 ## Best current fits
 
-- best pooled spec: `pooled_ols_full` with R2 = 0.016
-- best FE spec: `twfe_full` with R2 = 0.036
+- best pooled spec: `pooled_ols_full` with R2 = 0.042
+- FE specification: not estimable because the public SIPP outcome has no within-person variation in this sample
 
 ## Interpretation guardrail
 
-These are still baseline associational models, but they move the project closer to a within-household design than the earlier area-level stack.
+The published pooled estimates are associational only. The public SIPP file releases child birth year, not month, so the derived monthly outcome cannot identify person fixed effects here.
