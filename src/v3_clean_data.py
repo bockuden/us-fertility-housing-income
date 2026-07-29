@@ -6,7 +6,6 @@ import argparse
 import csv
 import re
 from dataclasses import dataclass
-from io import StringIO
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -38,14 +37,15 @@ SOURCE_CONTRACTS: dict[str, SourceContract] = {
 
 
 COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
-    "person_id": ("person_id", "ssuid", "epppnum", "ppnum", "pnum", "respondent_id", "pid"),
-    "household_id": ("household_id", "hhid", "shhldid", "serialno", "household_serial", "ssuid", "eresidenceid"),
+    "person_id": ("person_id", "respondent_id", "pid"),
+    "household_id": ("household_id", "hhid", "shhldid", "serialno", "household_serial"),
+    "ssuid": ("ssuid", "survey_unit_id"),
+    "pnum": ("pnum", "person_number"),
+    "eresidenceid": ("eresidenceid", "residence_id"),
     "panel_year": ("panel_year", "spanel"),
     "year": ("year", "panel_year", "ref_year", "survey_year", "calendar_year", "release_year", "spanel"),
     "month": ("month", "ref_month", "survey_month", "month_in_reference_period", "person_month", "srefmon", "monthcode"),
     "reference_month": ("reference_month", "monthcode"),
-    "person_number": ("person_number", "pnum"),
-    "residence_id": ("residence_id", "eresidenceid"),
     "panel_wave": ("panel_wave", "swave"),
     "age": ("age", "agep", "person_age", "eage", "tage"),
     "sex": ("sex", "gender", "esex"),
@@ -99,6 +99,9 @@ NUMERIC_COLUMNS = {
 }
 
 RENAME_PRIORITY = (
+    "ssuid",
+    "pnum",
+    "eresidenceid",
     "person_id",
     "household_id",
     "panel_year",
@@ -106,8 +109,6 @@ RENAME_PRIORITY = (
     "month",
     "reference_month",
     "panel_wave",
-    "person_number",
-    "residence_id",
     "age",
     "sex",
     "marital_status",
@@ -310,25 +311,32 @@ def normalize_columns(df: pd.DataFrame, mapping: dict[str, str]) -> pd.DataFrame
 
 def build_identity_columns(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
+    fallback_person_id = pd.Series("", index=out.index, dtype="string")
+    if "person_id" in out.columns:
+        fallback_person_id = out["person_id"].fillna("").astype(str).str.strip()
+
     if "ssuid" in out.columns and "pnum" in out.columns:
-        person_parts = out["ssuid"].fillna("").astype(str).str.strip() + "-" + out["pnum"].fillna("").astype(str).str.strip()
-        if "person_id" not in out.columns:
-            out["person_id"] = person_parts
-        else:
-            current = out["person_id"].fillna("").astype(str).str.strip()
-            out["person_id"] = current.where(current.ne(""), person_parts)
+        ssuid = out["ssuid"].fillna("").astype(str).str.strip()
+        pnum = out["pnum"].fillna("").astype(str).str.strip()
+        complete_composite = ssuid.ne("") & pnum.ne("")
+        person_parts = ssuid + "-" + pnum
+        out["person_id"] = fallback_person_id.where(~complete_composite, person_parts)
     elif "person_id" in out.columns:
-        out["person_id"] = out["person_id"].fillna("").astype(str).str.strip()
+        out["person_id"] = fallback_person_id
 
     if "ssuid" in out.columns:
-        household_parts = out["ssuid"].fillna("").astype(str).str.strip()
+        ssuid = out["ssuid"].fillna("").astype(str).str.strip()
+        household_parts = ssuid
         if "eresidenceid" in out.columns:
-            household_parts = household_parts + "-" + out["eresidenceid"].fillna("").astype(str).str.strip()
+            residence_id = out["eresidenceid"].fillna("").astype(str).str.strip()
+            complete_composite = ssuid.ne("") & residence_id.ne("")
+            composite = ssuid + "-" + residence_id
+            household_parts = household_parts.where(~complete_composite, composite)
         if "household_id" not in out.columns:
             out["household_id"] = household_parts
         else:
             current = out["household_id"].fillna("").astype(str).str.strip()
-            out["household_id"] = current.where(current.ne(""), household_parts)
+            out["household_id"] = current.where(ssuid.eq(""), household_parts)
     elif "household_id" in out.columns:
         out["household_id"] = out["household_id"].fillna("").astype(str).str.strip()
     return out
