@@ -1,63 +1,63 @@
 {
   "study": "v3_sipp_household_fertility",
   "publication_type": "aggregate_descriptive_evidence",
-  "generated_at_utc": "2026-07-29T10:03:01.371146+00:00",
-  "git_commit": "211cd1cefa06b316bf5f9b41eaa9982265b5f236",
+  "generated_at_utc": "2026-07-29T10:12:33.748070+00:00",
+  "git_commit": "46f6c7af0378a2759b0eff7bb9ae8f07205382bd",
   "command": "python -m fertility_housing report --study v3",
   "privacy": "No person-level SIPP records or identifiers are included.",
   "identification": "TWFE and event-study are not estimable with the public SIPP birth-year outcome.",
   "files": [
     {
       "path": "v3_panel_summary.csv",
-      "sha256": "e8fa68fcfa8bad3b6206f2812147033d046229dda05d23ca6787545e4de47386",
+      "sha256": "75a0f5a5ac9d4cb09d81c9f35a7be85ad3e422462290f21e755f6f9262c85f7b",
       "rows": 1,
       "columns": 8,
       "source": "reports\\tables\\v3_panel_summary.csv",
-      "source_sha256": "e8fa68fcfa8bad3b6206f2812147033d046229dda05d23ca6787545e4de47386"
+      "source_sha256": "75a0f5a5ac9d4cb09d81c9f35a7be85ad3e422462290f21e755f6f9262c85f7b"
     },
     {
       "path": "v3_analysis_sample_summary.csv",
-      "sha256": "4ae68c2f3d5304b790293c8a2f6362725e772cd86ed3dd429600ec9c3e1f25bc",
+      "sha256": "d08090e263f938f87e206eb4ff30494cba92d26c85bcc4b2e34473f28fa81954",
       "rows": 1,
       "columns": 9,
       "source": "reports\\tables\\v3_econometric_sample_summary.csv",
-      "source_sha256": "499867c5144e33d4726191925d8dc38f51fb5dab3041a4926dd33c6f3f6b94b2"
+      "source_sha256": "f2c410edcd6b1a9c0745e532678eae5edca7551c51793f6136bfea494c890af3"
     },
     {
       "path": "v3_pooled_model_summary.csv",
-      "sha256": "15f7fb8bf56e9f9ac2aec3ed528c770eb3f3d279a94b028fb1b44f6024a0348f",
+      "sha256": "a8c07c25199813fd2b7b449d4b5e74c3e78d2c5181097a612fb918cb0a78fd0a",
       "rows": 2,
       "columns": 13,
       "source": "reports\\tables\\v3_econometric_model_summary.csv",
-      "source_sha256": "dd403adda62ca26c54f43f98104f8bdbec5a6704ab8d16a24d9a0b0485b9e43f"
+      "source_sha256": "9e5db170190fabdba5ec3945ed10db0b227fbe6764a41dc9757877b055620f0a"
     },
     {
       "path": "v3_pooled_key_coefficients.csv",
-      "sha256": "02d88383a1817d95b4782ca00147a9401bc01c02bb07fec29257ea7dcd6633a0",
+      "sha256": "15764ca732866c5683d885d6e8c650508d0de52a51699b4eba2fd79eb791101b",
       "rows": 10,
       "columns": 10,
       "source": "reports\\tables\\v3_econometric_key_coefficients.csv",
-      "source_sha256": "bcf92771e1481e958ffbae3651efc73aa5b8f42f99aae0f497c148d2f03ec3dc"
+      "source_sha256": "8ca37b936832d3bc07e8f120e45eab04bd32334e65c8ad3f3b220f1208901fa9"
     },
     {
       "path": "v3_identification_diagnostics.csv",
-      "sha256": "49e56eee94511d43353b58fa82a99dfd283c753d959d0500afbb0374b286dc82",
+      "sha256": "d4cba8fe4ef794a2bd602e011f0d87cb2fbcb2835cbdf027bc1129bf8be79b4f",
       "rows": 1,
       "columns": 7,
       "source": "reports\\tables\\v3_identification_diagnostics.csv",
-      "source_sha256": "49e56eee94511d43353b58fa82a99dfd283c753d959d0500afbb0374b286dc82"
+      "source_sha256": "d4cba8fe4ef794a2bd602e011f0d87cb2fbcb2835cbdf027bc1129bf8be79b4f"
     },
     {
       "path": "v3_event_study_feasibility.csv",
-      "sha256": "a41419dfc78865da2fdfc288bf584924e78cf184d164a269c16fd2d1e0b4082c",
+      "sha256": "c19ae91f582fe7c1f3ed8560ec5033718e82d78f61bdfea3a2905db28bd8322e",
       "rows": 1,
       "columns": 19,
       "source": "reports\\tables\\v3_event_study_summary.csv",
-      "source_sha256": "a41419dfc78865da2fdfc288bf584924e78cf184d164a269c16fd2d1e0b4082c"
+      "source_sha256": "c19ae91f582fe7c1f3ed8560ec5033718e82d78f61bdfea3a2905db28bd8322e"
     },
     {
       "path": "README.md",
-      "sha256": "461c37ad2476b7f9f39b2574041267afb4b39a233aa3ae2cde90de65862114d5"
+      "sha256": "f70d456785a6f394a7d42eed46458dbbdf7f566e323cd38ef2bcacf5d7264b83"
     },
     {
       "path": "v3_pooled_model_fit.png",
