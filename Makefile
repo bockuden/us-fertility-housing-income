@@ -1,48 +1,38 @@
-PYTHON := python
+PYTHON ?= python
 
-.PHONY: help setup download data clean-data merge-data features train evaluate interpret plots report test all
+.PHONY: help setup v3-download v3-clean v3-panel v3-econometric v3-event-study report verify-report test all
 
 help:
-	@echo "make setup      - install Python dependencies"
-	@echo "make download   - download/document raw data sources"
-	@echo "make data       - clean and merge raw data"
-	@echo "make clean-data - clean raw CSV exports into data/interim"
-	@echo "make merge-data - merge data/interim CSV files into processed panel"
-	@echo "make features   - build modeling features"
-	@echo "make test       - run tests"
+	@echo "make setup          - install pinned Python dependencies"
+	@echo "make report         - build the active V3 SIPP evidence package"
+	@echo "make verify-report  - verify hashes in reports/published/v3"
+	@echo "make test           - run the test suite"
 
 setup:
 	$(PYTHON) -m pip install -r requirements.txt
 
-download:
-	$(PYTHON) src/download_data.py
+v3-download:
+	$(PYTHON) src/v3_download_data.py
 
-data: clean-data merge-data
+v3-clean:
+	$(PYTHON) src/v3_clean_data.py
 
-clean-data:
-	$(PYTHON) src/clean_data.py --source all
+v3-panel: v3-clean
+	$(PYTHON) src/v3_panel.py
 
-merge-data:
-	$(PYTHON) src/merge_data.py
+v3-econometric: v3-panel
+	$(PYTHON) src/v3_econometric.py
 
-features:
-	$(PYTHON) src/features.py
+v3-event-study: v3-panel
+	$(PYTHON) -m src.v3_event_study
 
-train:
-	$(PYTHON) src/train.py
+report: v3-econometric v3-event-study
+	$(PYTHON) src/v3_publish_evidence.py
 
-evaluate: interpret
-
-interpret:
-	$(PYTHON) src/interpret.py
-
-plots:
-	$(PYTHON) src/plots.py
-
-report:
-	@echo "Report generation will be added after metrics and figures exist."
+verify-report:
+	$(PYTHON) src/v3_publish_evidence.py --verify
 
 test:
-	pytest -q
+	$(PYTHON) -m pytest -q
 
-all: data features train evaluate plots report
+all: report
